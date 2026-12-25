@@ -284,7 +284,7 @@ $('mic').onclick=()=>listen()
 $('touch').onclick=()=>ready(false)
 $('rank').onclick=$('best').onclick=()=>{if(!toys.length)return;mode='rank';modal('本机飞行榜',table()+'<br>每米 1 分 · 每星 10 分 · 五连星加 50 分','选角色',home)}
 function init(){
- toys=atlas('sheet')
+ $('grid').textContent='';toys=atlas('sheet');$('touch').disabled=false
  toys.forEach((tile,i)=>{
  const b=document.createElement('button'),img=new Image();img.src=tile.toDataURL();img.alt=names[i];b.append(img)
  b.onclick=()=>{selected=i;try{localStorage.puff=i}catch{};Array.from($('grid').children).forEach((el,j)=>el.setAttribute('aria-pressed',j===i))}
@@ -292,6 +292,7 @@ function init(){
  })
  $('grid').children[selected].click();$('mic').disabled=false;home();requestAnimationFrame(loop)
 }
-$('sheet').onerror=()=>{$('grid').textContent='玩偶加载失败，请刷新重试'}
-if($('sheet').naturalWidth)init();else $('sheet').onload=init
-
+const sheetImage=$('sheet')
+sheetImage.onload=init
+sheetImage.onerror=()=>{$('grid').innerHTML='<button style="grid-column:1/-1;font-size:2.4em;height:4em">玩偶加载失败，点此重试</button>';$('grid').firstChild.onclick=()=>location.reload()}
+if(sheetImage.complete){sheetImage.onload=null;if(sheetImage.naturalWidth)init();else sheetImage.onerror()}
