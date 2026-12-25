@@ -1,0 +1,557 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="选一只毛绒球，跳过雪石、俯身闪避，挑战雪山最长滑行纪录。请横屏游玩，车内仅限驻车。"><title>雪山大逃亡 · 雪崩追逐</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:none}
+body{margin:0;overflow:hidden;background:#ffdfbd;color:#263956;font:bold clamp(14px,2.5vh,32px) system-ui,sans-serif}
+canvas,#menu,#overlay{position:fixed;inset:0;width:100%;height:100%}
+button{font:inherit;color:inherit;background:#fff9eb;border:0;border-radius:2em;padding:.62em 1.35em;cursor:pointer;box-shadow:0 .18em 0 #a6665777}
+button:active{transform:translateY(3px)}
+[hidden]{display:none!important}
+#menu{display:flex;align-items:center;justify-content:space-evenly}
+.intro{text-align:center;align-self:flex-start;margin-top:9vh}
+h1{font-size:clamp(34px,min(6vw,11vh),150px);margin:0;color:#bd3543;letter-spacing:.035em;-webkit-text-stroke:.09em #fff9df;paint-order:stroke fill;text-shadow:0 .07em #fff9df,0 .12em #88455655}
+small{display:inline-block;letter-spacing:.28em;background:#255065;color:#ffedbb;padding:.46em 1.2em;border-radius:2em}
+.panel{width:min(48vw,91vh);padding:3vh 4vh;border-radius:4vh;background:#fff9ecf5;box-shadow:0 1vh 4vh #512d5240;text-align:center;border:3px solid #fffeef}
+h2{margin:0 0 1.6vh;font-size:1.4em}
+#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.5vh}
+#grid button{padding:.5vh;border-radius:2vh;box-shadow:none;background:#e6f0ec;border:.5vh solid transparent}
+#grid button[aria-pressed=true]{border-color:#e85342;background:#ffe0a1}
+#grid img{display:block;height:min(13vh,8vw);width:100%;object-fit:contain;pointer-events:none}
+.go{background:#ce3944;color:white;box-shadow:0 .23em #922439;width:100%;font-size:1.24em;margin:1vh 0;padding:.52em}
+p{margin:2vh 0 1vh}
+#hud,#controls{position:fixed;left:3%;right:3%;display:flex;align-items:center;gap:1vw}
+#hud{top:3%;pointer-events:none}
+#hud span,#tip{background:#203654e8;color:white;border-radius:2em;padding:.58em 1em}
+#hud button{margin-left:auto;pointer-events:auto}
+#controls{bottom:3%;justify-content:space-between;pointer-events:none}
+#controls button{pointer-events:auto;min-width:16vw;font-size:1.2em;color:white;background:#285a72}
+#controls button:last-child{background:#c83d49}
+#overlay{display:grid;place-items:center;background:#152b4a77}
+#overlay .panel{width:min(60vw,66vh);padding:5vh}
+#tip{position:fixed;top:18%;left:50%;transform:translateX(-50%);white-space:nowrap}
+#park{position:fixed;bottom:3%;left:3%;font-size:.85em}
+#rotate{display:none}
+@media(orientation:portrait){#rotate{display:grid;place-items:center;position:fixed;inset:0;background:#fff2db;z-index:5}}
+
+#grid img{padding:.3vh}#grid button{transition:background .18s,transform .18s}
+#grid button:hover{transform:translateY(-.35vh)}
+#grid button[aria-pressed=true]{box-shadow:0 .48vh 0 #b94136;transform:translateY(-.42vh)}
+#hud{font-variant-numeric:tabular-nums;font-size:clamp(12px,2.55vh,35px)}
+#hud span{border:1px solid #fff6;box-shadow:0 4px 12px #152a4822}
+#hud #chain{background:#9d3834}
+#controls button{box-shadow:0 .22em #724349, inset 0 2px #ffffff55;border:2px solid #fff9;min-height:48px}
+#controls button:active{box-shadow:none;transform:translateY(.16em)}
+#tip{background:#19364de8;box-shadow:0 4px 12px #12243833}
+#tip[hidden],#chain:empty{display:none}
+@media(max-height:440px){#grid img{height:11vh}.panel{padding:2vh 3vh}#hud{left:1%;right:1%}#hud span{padding:.45em .65em}#controls button{font-size:14px}}
+@media(max-aspect-ratio:13/10){#chain{display:none}}
+</style>
+<body>
+<canvas id="scene"></canvas>
+<img hidden id="bg" src="mountain.png"><img hidden id="sheet" src="balls.png">
+<img hidden id="pose0" src="pose0.png"><img hidden id="pose1" src="pose1.png"><img hidden id="props" src="props.png"><div id="menu"><div class="intro"><small>SNOW VALLEY  ·  02</small><h1>雪山大逃亡</h1></div>
+<div class="panel"><h2 id="choice">正在准备雪道…</h2><div id="grid"></div><p>点按跳跃　·　下滑俯身　·　空中下滑急降</p><button class="go" id="start" disabled>出发滑雪　›</button></div>
+<button id="park">仅限驻车 · 全屏</button></div>
+<div id="hud" hidden><span id="dist"></span><span id="gifts"></span><span id="gap"></span><span id="pace"></span><span id="chain"></span><button id="pause">Ⅱ　暂停</button></div>
+<div id="controls" hidden><button id="low">↓　俯身 / 急降</button><button id="up">↑　跳跃</button></div>
+<div id="tip" hidden></div>
+<div id="overlay" hidden><div class="panel"><h2 id="title"></h2><p id="score"></p><p id="record"></p><button class="go" id="again"></button><p><button id="back">重新选角色</button></p></div></div>
+<div id="rotate">请横屏游玩</div>
+<script>(() => {
+  // ski/atlas.js
+  function atlas(id) {
+    const src = document.getElementById(id);
+    const rows = { sheet: [0, 310, 600, 941], pose0: [0, 130, 245, 371], pose1: [0, 122, 237, 371], props: [0, 118, 240, 371] }[id];
+    const cols = id === "sheet" ? [0, 448, 839, 1214, 1672] : id === "props" ? [0, 178, 328, 501, 660] : [0, 166, 330, 494, 660];
+    const x = (i) => Math.round(cols[i] * src.naturalWidth / cols[4]);
+    const y = (i) => Math.round(rows[i] * src.naturalHeight / rows[3]);
+    return Array.from({ length: 12 }, (_, i) => {
+      const col = i % 4, row = Math.floor(i / 4), w = x(col + 1) - x(col), h = y(row + 1) - y(row);
+      const tile = document.createElement("canvas"), p = tile.getContext("2d");
+      tile.width = w;
+      tile.height = h;
+      p.drawImage(src, -x(col), -y(row));
+      const im = p.getImageData(0, 0, w, h), a = im.data;
+      let l = w, r = 0, t = h, b = 0;
+      for (let j = 0; j < a.length; j += 4) {
+        const green = a[j + 1] - Math.max(a[j], a[j + 2]);
+        if (green > 60 && a[j + 1] > 145) {
+          a[j + 3] = 0;
+          continue;
+        }
+        if (green > 25 && a[j + 1] > 145) a[j + 1] -= green;
+        const u = j / 4 % w, v = Math.floor(j / 4 / w);
+        l = Math.min(l, u);
+        r = Math.max(r, u);
+        t = Math.min(t, v);
+        b = Math.max(b, v);
+      }
+      tile.width = r - l + 1;
+      tile.height = b - t + 1;
+      p.putImageData(im, -l, -t);
+      return tile;
+    });
+  }
+
+  // ski/race.mjs
+  function race(random = Math.random) {
+    return { d: 0, t: 0, y: 0, v: 0, duck: 0, tuck: 0, margin: 100, gifts: 0, combo: 0, streak: 0, top: 0, next: 1.85, n: 0, items: [], flash: 0, pop: 0, speed: 490, random, queue: [], buffer: 0, land: 0, notice: "", message: 0 };
+  }
+  var speed = (t) => Math.min(1110, 490 + 8 * t + 100 * (1 - Math.exp(-t / 14)));
+  var distance = (t) => {
+    const u = Math.min(65, t);
+    return 590 * u + 4 * u * u - 1400 * (1 - Math.exp(-u / 14)) + 1110 * (t - u);
+  };
+  var low = (o) => o.kind >= 4 && o.kind <= 6;
+  function move(s2, down2) {
+    if (down2) {
+      s2.v = -1650;
+      s2.duck = 0.55;
+      s2.buffer = 0;
+    } else if (s2.y <= 1 && s2.v <= 0) {
+      s2.v = 1e3;
+      s2.duck = 0;
+      s2.buffer = 0;
+    } else if (s2.v < 0) s2.buffer = 0.105;
+  }
+  var patterns = [
+    [[0], [4], [1], [2], [5], [3], [6], [7]],
+    [[0, 4], [5, 2], [3, 1], [6, 7], [1, 3, 4], [7, 5, 0]],
+    [[3, 6, 1], [7, 2, 5], [4, 0, 6], [1, 1, 3], [5, 2, 7], [2, 6, 4, 0]],
+    [[2, 5, 1, 4], [6, 7, 0, 5], [3, 4, 2, 6], [7, 1, 3], [5, 4, 0, 2], [1, 6, 7, 5, 2]]
+  ];
+  function plan(s2) {
+    const t = s2.next, r = s2.random, stage = t < 14 ? 0 : t < 30 ? 1 : t < 52 ? 2 : 3;
+    if (!s2.queue.length) {
+      const pool = patterns[stage];
+      s2.queue = stage ? [...pool[Math.floor(r() * pool.length)]] : [s2.n % 8];
+    }
+    const k = s2.queue.shift(), gate = k >= 4 && k <= 6;
+    const o = { type: "hazard", x: distance(t), kind: k, w: [66, 90, 79, 77, 94, 83, 100, 72][k], h: [59, 78, 94, 109, 0, 0, 0, 90][k], when: t };
+    s2.items.push(o);
+    for (let j = -1; j <= 1; j++) s2.items.push({ type: "gift", x: o.x + j * 72, y: gate ? 35 : 240 - j * j * 29 });
+    s2.n++;
+    const rest = !s2.queue.length;
+    let period = Math.max(0.76, 1.6 - 0.017 * t) + r() * 0.15;
+    if (stage && rest) period += 0.23;
+    if (!rest && stage >= 2) {
+      const next = s2.queue[0], nextGate = next >= 4 && next <= 6;
+      if (!gate && nextGate) period = (stage === 3 ? 0.615 : 0.74) + r() * 0.065;
+      else if (gate && !nextGate) period = 0.74 + r() * 0.12;
+      else if (!gate && !nextGate) period = 0.92 + r() * 0.09;
+      else period = 0.68 + r() * 0.1;
+    }
+    s2.next += period;
+  }
+  function offset(o, s2) {
+    return o.x - s2.d + (o.kind === 7 ? Math.max(-210, Math.min(450, (o.when - s2.t) * 160)) : 0);
+  }
+  function step(s2, dt) {
+    var _a;
+    if (s2.margin <= 0) return;
+    s2.t += dt;
+    s2.speed = speed(s2.t);
+    s2.d = distance(s2.t);
+    for (const k of ["duck", "flash", "pop", "buffer", "land", "message"]) s2[k] = Math.max(0, s2[k] - dt);
+    s2.tuck = Math.min(1, Math.max(0, s2.tuck + (s2.duck ? 12 : -9) * dt));
+    const wasAir = s2.y > 0;
+    s2.v -= 2500 * dt;
+    s2.y = Math.max(0, s2.y + s2.v * dt);
+    if (!s2.y) {
+      s2.v = 0;
+      if (wasAir) s2.land = 0.16;
+      if (s2.buffer) move(s2, false);
+    }
+    while (distance(s2.next) < s2.d + 3900) plan(s2);
+    if (((_a = s2.items[0]) == null ? void 0 : _a.x) < s2.d - 1200) s2.items = s2.items.filter((o) => o.x > s2.d - 1100);
+    for (const o of s2.items) {
+      if (o.hit) continue;
+      const dx = offset(o, s2);
+      if (o.type === "gift") {
+        if (Math.abs(dx) > 45 || o.y < s2.y - 10 || o.y > s2.y + (s2.duck ? 75 : 115)) continue;
+        s2.gifts++;
+        s2.pop = 0.25;
+        o.hit = true;
+        if (++s2.combo % 9 === 0 && s2.margin < 100) {
+          s2.margin = Math.min(100, s2.margin + 6);
+          s2.notice = "\u793C\u76D2\u8865\u7ED9  +6%";
+          s2.message = 0.65;
+        }
+        continue;
+      }
+      if (o.passed) continue;
+      if (dx < -o.w) {
+        o.passed = true;
+        s2.streak++;
+        s2.top = Math.max(s2.top, s2.streak);
+        if (s2.streak % 5 === 0) {
+          s2.notice = "\u8FDE\u7EED\u95EA\u907F \xD7 " + s2.streak;
+          s2.message = 0.8;
+        }
+      } else if (dx <= o.w && (low(o) ? !s2.duck || s2.y > 9 : s2.y < o.h)) {
+        o.hit = true;
+        s2.combo = s2.streak = 0;
+        s2.flash = 0.47;
+        s2.margin = Math.max(0, s2.margin - 38);
+        s2.notice = "\u96EA\u5D29\u903C\u8FD1  \u221238%";
+        s2.message = 0.66;
+        if (!s2.margin) return;
+      }
+    }
+  }
+
+  // ski/game.js
+  var $ = (id) => document.getElementById(id);
+  var c = $("scene");
+  var g = c.getContext("2d");
+  var names = "\u5976\u7CD6 \u56F0\u56F0 \u53EF\u53EF \u5C0F\u9E7F \u6A31\u6843 \u661F\u4ED4 \u6A58\u5B50 \u828B\u6CE5 \u98DE\u98DE \u8393\u8393 \u677E\u679C \u56E2\u56E2".split(" ");
+  var pick = 8;
+  var mode = "menu";
+  var s = race();
+  var W;
+  var X;
+  var last = 0;
+  var clock = 0;
+  var press = null;
+  var best = 0;
+  try {
+    best = +localStorage.skiBestV2 || 0;
+  } catch {
+  }
+  var toys;
+  var ride;
+  var down;
+  var art;
+  function sprites() {
+    toys = atlas("sheet");
+    ride = atlas("pose1");
+    down = atlas("pose0");
+    art = atlas("props");
+    for (let i = 0; i < 12; i++) {
+      const tile = toys[i];
+      const b = document.createElement("button"), img = new Image();
+      img.src = tile.toDataURL();
+      img.alt = names[i];
+      b.append(img);
+      b.onclick = () => choose(i);
+      $("grid").append(b);
+    }
+    choose(pick);
+  }
+  function choose(i) {
+    pick = i;
+    Array.from($("grid").children).forEach((b, j) => b.setAttribute("aria-pressed", String(j === i)));
+    $("choice").textContent = "\u6ED1\u96EA\u642D\u5B50 \xB7 " + names[i];
+  }
+  function fit() {
+    W = 720 * innerWidth / innerHeight;
+    X = Math.min(590, W * 0.235);
+    const scale = Math.min(1.6, Math.sqrt(23e5 / (W * 720)), innerHeight * devicePixelRatio / 720);
+    c.width = Math.round(W * scale);
+    c.height = Math.round(720 * scale);
+    g.setTransform(c.width / W, 0, 0, c.height / 720, 0, 0);
+    if (innerHeight > innerWidth) pause();
+  }
+  function state(m) {
+    mode = m;
+    press = null;
+    $("menu").hidden = m !== "menu";
+    $("hud").hidden = $("controls").hidden = m !== "run";
+    $("overlay").hidden = m === "run" || m === "menu";
+    $("tip").hidden = true;
+    if (m === "end" || m === "pause") {
+      const distance2 = Math.floor(s.d / 18);
+      if (m === "end") {
+        best = Math.max(distance2, best);
+        try {
+          localStorage.skiBestV2 = best;
+        } catch {
+        }
+      }
+      $("title").textContent = m === "end" ? "\u88AB\u96EA\u5D29\u8FFD\u4E0A\u5566\uFF01" : "\u4F11\u606F\u4E00\u4E0B";
+      $("score").textContent = names[pick] + "\u3000" + distance2 + " \u7C73\u3000\u793C\u76D2 \xD7 " + s.gifts + "\u3000\u6700\u957F\u8FDE\u907F " + s.top + " \u6B21";
+      $("record").textContent = "\u6700\u8FDC\u7EAA\u5F55 " + best + " \u7C73";
+      $("again").textContent = m === "end" ? "\u518D\u6ED1\u4E00\u6B21" : "\u7EE7\u7EED\u6ED1\u96EA";
+    }
+  }
+  function pause() {
+    if (mode === "run") state("pause");
+  }
+  function start() {
+    last = performance.now();
+    s = race();
+    state("run");
+  }
+  $("start").onclick = start;
+  $("again").onclick = () => mode === "pause" ? state("run") : start();
+  $("pause").onclick = pause;
+  $("back").onclick = () => state("menu");
+  $("park").onclick = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      $("park").textContent = "\u5F53\u524D\u6D4F\u89C8\u5668\u4E0D\u652F\u6301\u5168\u5C4F";
+    }
+  };
+  $("up").onpointerdown = () => move(s, false);
+  $("low").onpointerdown = () => move(s, true);
+  c.onpointerdown = (e) => {
+    if (mode === "run") {
+      c.setPointerCapture(e.pointerId);
+      press = e;
+    }
+  };
+  c.onpointermove = (e) => {
+    if ((press == null ? void 0 : press.pointerId) === e.pointerId && e.clientY - press.clientY > Math.max(16, innerHeight * 0.04)) {
+      move(s, true);
+      press = null;
+    }
+  };
+  c.onpointerup = (e) => {
+    if ((press == null ? void 0 : press.pointerId) === e.pointerId) {
+      move(s, e.clientY - press.clientY > 20);
+      press = null;
+    }
+  };
+  c.onpointercancel = () => press = null;
+  window.onkeydown = (e) => {
+    if (e.repeat) return;
+    if (e.code === "Escape") {
+      if (mode === "pause") state("run");
+      else pause();
+      return;
+    }
+    if (mode === "run" && ["Space", "ArrowUp", "ArrowDown"].includes(e.code)) {
+      e.preventDefault();
+      move(s, e.code === "ArrowDown");
+    }
+  };
+  window.onresize = fit;
+  window.onblur = pause;
+  document.onvisibilitychange = () => {
+    if (document.hidden) pause();
+  };
+  function circle(x, y, r, color) {
+    g.fillStyle = color;
+    g.beginPath();
+    g.arc(x, y, r, 0, 7);
+    g.fill();
+  }
+  function line(x, y, a, b, w, color) {
+    g.strokeStyle = color;
+    g.lineWidth = w;
+    g.lineCap = "round";
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(a, b);
+    g.stroke();
+  }
+  function text(id, value) {
+    if ($(id).textContent !== value) $(id).textContent = value;
+  }
+  function frame(now) {
+    const dt = Math.max(0, Math.min(0.09, (now - last) / 1e3));
+    last = now;
+    if (mode === "menu" || mode === "run") {
+      clock += dt;
+      if (mode === "run") {
+        const n = Math.ceil(dt * 120);
+        for (let j = 0; j < n; j++) step(s, dt / n);
+        if (!s.margin) state("end");
+      }
+    }
+    draw();
+    requestAnimationFrame(frame);
+  }
+  window.onload = () => {
+    sprites();$("start").disabled=false;
+    fit();
+    requestAnimationFrame(frame);
+  };
+  function shade(x, y, w, h, alpha = 0.38) {
+    g.save();
+    g.translate(x, y);
+    g.scale(w, h);
+    const tone = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+    tone.addColorStop(0, "rgba(41,47,82," + alpha + ")");
+    tone.addColorStop(1, "rgba(56,61,105,0)");
+    circle(0, 0, 1, tone);
+    g.restore();
+  }
+  function stamp(pic, x, y, w) {
+    const h = w * pic.height / pic.width;
+    g.drawImage(pic, x - w / 2, y - h, w, h);
+  }
+  function player(x, y, menu) {
+    const u = menu ? 0 : s.tuck, air = menu ? 0 : s.y;
+    const size = menu ? 2.16 : 1.04;
+    shade(x, 4, 97 * size, 11 * size, 0.62 - air * 2e-3);
+    g.save();
+    g.translate(x, y);
+    g.scale(size, size);
+    g.rotate(menu ? -0.045 : s.flash ? Math.sin(s.flash * 29) * 0.22 : Math.max(-0.3, Math.min(0.28, -s.v * 29e-5)));
+    for (const [dy, tone] of [[3, "#493449"], [0, "#ec6337"], [-3, "#c92539"]]) {
+      g.fillStyle = tone;
+      g.beginPath();
+      g.moveTo(-81, dy - 11);
+      g.quadraticCurveTo(-66, dy - 5, -52, dy - 6);
+      g.lineTo(52, dy - 6);
+      g.quadraticCurveTo(73, dy - 7, 83, dy - 18);
+      g.quadraticCurveTo(81, dy, 57, dy);
+      g.lineTo(-60, dy);
+      g.quadraticCurveTo(-78, dy, -81, dy - 11);
+      g.fill();
+    }
+    line(51, -7, 66, -9, 2, "#ffd35c");
+    line(-69, -8, -48, -7, 2, "#ffd35c");
+    shade(0, -8, 58, 7, 0.87);
+    const pic = menu ? toys[pick] : u > 0.45 ? down[pick] : ride[pick];
+    const height = menu ? 116 : u > 0.45 ? 81 : 112;
+    const width = Math.min(height * pic.width / pic.height, u > 0.45 ? 135 : 137);
+    g.translate(6 * u, -7);
+    g.rotate(menu ? 0.04 * Math.sin(clock * 2.2) : 0.055 * Math.sin(clock * 7) * (1 - u) + 0.08 * u + 0.35 * s.land);
+    stamp(pic, 0, 1, width);
+    g.restore();
+  }
+  function hazard(o, x) {
+    const k = o.kind;
+    if (o.type === "gift") {
+      const y2 = -o.y + 3 * Math.sin(5 * clock + o.x);
+      circle(x, y2, 23, "#fff8c35c");
+      stamp(art[8], x, y2 + 18, 34);
+      return;
+    }
+    const w = [119, 126, 148, 126, 177, 137, 184, 99][k];
+    shade(x, 2, w * 0.68, 12, 0.42);
+    g.save();
+    g.translate(x, 0);
+    if (low(o)) {
+      const base = -96;
+      if (k === 4) {
+        stamp(art[9], 89, -3, 120);
+        line(89, -174, 30, -136, 13, "#704138");
+      }
+      if (k === 5) {
+        line(-139, -96 - w * art[k].height / art[k].width + 9, 139, -96 - w * art[k].height / art[k].width + 9, 4, "#3f4c61");
+      }
+      if (k === 6) {
+        line(-88, -194, 88, -194, 18, "#7892ac");
+        line(-86, -201, 86, -201, 11, "#fff");
+      }
+      stamp(art[k], 0, base + (k === 5 ? 4 * Math.sin(clock * 3) : 0), w);
+    } else if (k === 7) {
+      g.save();
+      g.translate(0, -48);
+      g.rotate(-s.d / 48);
+      stamp(art[7], 0, 50, 99);
+      g.restore();
+    } else stamp(art[k], 0, 3, w);
+    const y = low(o) ? -164 : -o.h - 37;
+    const dir = low(o) ? 1 : -1;
+    circle(0, y, 19, "#fff8e8");
+    circle(0, y, 16, low(o) ? "#165477" : "#bd3533");
+    for (const side of [-1, 1]) line(side * 7, y - dir * 2, 0, y + dir * 5, 4, "white");
+    g.restore();
+  }
+  function landscape(d, menu) {
+    const bg = $("bg"), bw = Math.max(W * 1.13, 1340), bh = bw * 941 / 1672;
+    g.drawImage(bg, (W - bw) * (0.5 + 0.43 * Math.sin(d * 1e-4)), (720 - bh) * 0.39, bw, bh);
+    if (menu) return;
+    const dusk = (1 - Math.cos(s.t * 0.092)) * 0.5;
+    g.fillStyle = "rgba(66,52,124," + dusk * 0.32 + ")";
+    g.fillRect(0, 0, W, 720);
+    for (let layer = 0; layer < 2; layer++) {
+      const stride = layer ? 386 : 158, scroll = d * (layer ? 0.42 : 0.17);
+      g.globalAlpha = layer ? 0.94 : 0.67;
+      for (let i = Math.floor(scroll / stride) - 1; i <= (scroll + W) / stride + 1; i++) {
+        const x = i * stride - scroll;
+        const n = Math.sin(i * 71.52);
+        const kind = layer ? i % 4 === 0 ? 10 : i % 3 === 0 ? 11 : 9 : 9;
+        const w = layer ? kind === 10 ? 233 : kind === 11 ? 100 : 173 + n * 65 : 121 + n * 47;
+        stamp(art[kind], x, layer ? 555 : 499, w);
+      }
+    }
+    g.globalAlpha = 1;
+    const fog = g.createLinearGradient(0, 338, 0, 559);
+    fog.addColorStop(0, "#e5edff00");
+    fog.addColorStop(1, "#e9f3ffdf");
+    g.fillStyle = fog;
+    g.fillRect(0, 338, W, 230);
+  }
+  function powder() {
+    const front = X - 54 - (X - 96) * s.margin / 100;
+    for (let i = 0; i < 24; i++) {
+      const u = (i / 24 + clock * 0.41) % 1;
+      const radius = 54 + u * 49, px = front - radius - u * X * 0.84 + Math.sin(i * 19) * 17, py = 26 - u * 349;
+      const puff = g.createRadialGradient(px + 10, py - 28, 1, px, py, radius);
+      puff.addColorStop(0, "white");
+      puff.addColorStop(0.76, "#dbe9fb");
+      puff.addColorStop(1, "#bacfe600");
+      circle(px, py, radius, puff);
+    }
+    for (let i = 0; i < 40; i++) {
+      const u = (i / 40 + clock * 0.76) % 1;
+      circle(front - u * 124 + Math.sin(i * 11) * 33, 10 - u * 184, 2 + i % 6, "#fff");
+    }
+  }
+  function draw() {
+    const menu = mode === "menu", d = menu ? 0 : s.d;
+    landscape(d, menu);
+    const slope = Math.min(0.045, 86 / W);
+    g.save();
+    g.translate(0, menu ? 568 : 557);
+    g.transform(1, slope, 0, 1, 0, -X * slope);
+    const snow = g.createLinearGradient(0, -30, 0, 172);
+    snow.addColorStop(0, "#e4edff");
+    snow.addColorStop(0.18, "#fffcf5");
+    snow.addColorStop(1, "#bccfe9");
+    g.fillStyle = snow;
+    g.fillRect(0, -30, W, 350);
+    for (let i = 0; i < W / 140 + 2; i++) {
+      const x = i * 140 - d % 140;
+      line(x, 18, x + 118, 18, 2, "#bac9df77");
+      line(x, 21, x + 110, 21, 2, "#ffffff");
+      line(x + 17, 65, x + 73, 65, 4, "#ffffff97");
+    }
+    if (menu) player(W * 0.26, 0, true);
+    else {
+      powder();
+      for (const o of s.items) {
+        const x = offset(o, s) + X;
+        if (!o.hit && x < W + 160 && x > -160) hazard(o, x);
+      }
+      if (!s.y) for (let i = 0; i < 24; i++) {
+        const u = (clock * 2 + i / 24) % 1;
+        circle(X - 48 - 125 * u, -Math.sin(u * 3.14) * (9 + i * 1.5 + s.land * 210 + s.tuck * 30), 6 * (1 - u), "white");
+      }
+      player(X, -s.y, false);
+      if (s.pop) {
+        g.fillStyle = "#a02e35";
+        g.font = "bold 30px system-ui";
+        g.fillText("+1", X + 46, -s.y - 145 + s.pop * 60);
+      }
+      text("dist", Math.floor(s.d / 18) + " \u7C73");
+      text("gifts", "\u793C\u76D2 \xD7 " + s.gifts);
+      text("gap", "\u5B89\u5168\u8DDD\u79BB " + s.margin + "%");
+      text("pace", (s.speed / 490).toFixed(2) + "\xD7 \u901F\u5EA6");
+      text("chain", s.streak >= 2 ? "\u8FDE\u907F \xD7 " + s.streak : "");
+      $("gap").style.background = s.margin < 40 ? "#bc3345" : "";
+      const next = s.items.find((o) => o.type === "hazard" && !o.hit && o.x > s.d);
+      const hint = s.message ? s.notice : next && s.t < 8 && next.when - s.t < 1.26 ? low(next) ? "\u2193 \u4E0B\u6ED1\u4FEF\u8EAB" : "\u2191 \u70B9\u6309\u8DF3\u8DC3" : "";
+      $("tip").hidden = !hint || mode !== "run";
+      text("tip", hint);
+    }
+    g.restore();
+    for (let i = 0; i < 97; i++) {
+      const speed2 = i % 6 + 1, x = ((i * 317 - clock * (18 + speed2 * 5) - d * speed2 * 0.13) % W + W) % W;
+      const y = (i * 79 + clock * (20 + speed2 * 8)) % 720;
+      if (!menu && speed2 === 6) line(x, y, x + 14 * s.speed / 900, y - 2, 2, "#ffffffaa");
+      else circle(x, y, 1 + i % 3, "#ffffffbf");
+    }
+    if (!menu && s.flash) {
+      g.fillStyle = "rgba(214,54,33," + s.flash * 0.26 + ")";
+      g.fillRect(0, 0, W, 720);
+    }
+  }
+})();
+</script></body></html>
