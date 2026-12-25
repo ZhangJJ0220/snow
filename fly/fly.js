@@ -33,7 +33,7 @@
   }
 
 const $=id=>document.getElementById(id),cv=$('stage'),c=cv.getContext('2d'),pi=Math.PI,{sin,cos,min,max,exp,round}=Math
-let phase=0,W,X,D,clock=0,last=0,mode='home',selected=0,toys=[],game,voice=false,press=false,level=0,noise=.003,peak=.06,session=0,stream,ac,an,data,cal,records=[]
+let phase=0,W,X,D,clock=0,last=0,mode='home',selected=0,toys=[],game,records=[]
 const clamp=(x,a=0,b=1)=>max(a,min(x,b))
 const names='姜小暖 云奶冻 桃乐乐 鹿小铃 樱桃酱 松果果 橘子糖 芋圆圆 飞小酷 莓可可 栗子卷 蓝豆豆'.split(' ')
 try{records=JSON.parse(localStorage.cloudFlight||'[]');selected=+localStorage.puff||0}catch{}
@@ -73,7 +73,7 @@ function center(x){
  let d=difficulty(x)
  return 360+clamp(x/850)*((72+41*d)*sin(x/408+x*d/3100)+d*33*sin(x/174+.8+phase)+14*sin(x/231+phase))
 }
-function gap(x){return 204-99*difficulty(x)+10*cos(x/292)}
+function gap(x){return 204-91*difficulty(x)+10*cos(x/292)}
 function edge(x,s){return center(x)+s*gap(x)}
 // Layered candy rails with a shaded rim and curved couplings.
 function rail(s){
@@ -136,10 +136,9 @@ function render(){
  badge(210,42,117,54);star(240,41,16);label(284,42,g.stars,24)
  badge(W/2-89,42,178,50);label(W/2,42,'第 '+(1+Math.floor(g.t/15))+' 段  ·  '+score(g)+' 分',19)
  if(g.msgTime>0){badge(W/2-145,116,290,43);label(W/2,116,g.msg,21,'#fff5aa')}
- badge(W/2-167,676,334,52);label(W/2-110,676,voice?'声量':'升力',21)
- for(let i=0;i<18;i++){c.fillStyle=i<level*18?(i<12?'#5afcd4':'#ffdc53'):'#ffffff44';c.fillRect(W/2-68+i*12,687-i*.55,8,-13-i*.65)}
+ badge(W/2-114,676,228,48);label(W/2,676,'★  '+g.combo+' 连星',24,'#ffeb95')
  if(g.slow>0){badge(W-260,42,165,48);label(W-178,42,'慢时钟 '+Math.ceil(g.slow)+' s',21)}
- if(mode==='ready'){badge(W/2-192,265,384,68);label(W/2,265,voice?'轻哼一声起飞':'按住屏幕起飞',34)}
+ if(mode==='ready'){badge(W/2-192,265,384,68);label(W/2,265,'轻点屏幕起飞',34)}
 }
 
 
@@ -149,7 +148,7 @@ function populate(g){
  const x=g.next,n=++g.n
  let kind=n%13===6?(Math.random()<.55?'bubble':'time'):n>12&&n%(x>13000?5:8)===0?'bird':'star'
  const side=Math.random()<.5?-1:1
- g.items.push({x,y:center(x)+(kind==='bird'?side*gap(x)*.55:0),kind,side})
+ g.items.push({x,y:center(x)+(kind==='bird'?side*gap(x)*.61:0),kind,side})
  g.next+=kind==='bird'?270:170
  }
 }
@@ -158,27 +157,27 @@ function hit(reason){
  const g=game
  if(g.inv>0)return
  if(!g.shield)return finish(reason)
- g.shield=false;g.inv=1.45;g.y=center(g.x);g.v=0;message('护盾救了你一次！')
+ fx('pop');g.shield=false;g.inv=1.45;g.y=center(g.x);g.v=0;message('护盾救了你一次！')
 }
 function step(dt){
  const g=game
  g.t+=dt;g.inv-=dt;g.msgTime-=dt;g.slow-=dt
  const speed=(219+185*difficulty(g.x))*(g.slow>0?.58:1)
  g.x+=dt*speed
- g.v+=(((170+105*difficulty(g.x))-level*(530+105*difficulty(g.x)))-g.v)*(1-exp(-dt*10))
+ g.v=min(375,g.v+(950+250*difficulty(g.x))*dt)
  g.y+=g.v*dt
  if(Math.abs(g.y-center(g.x))>gap(g.x)-24){hit('碰到糖果管道');if(mode!=='play')return;g.y=clamp(g.y,edge(g.x,-1)+26,edge(g.x,1)-26)}
  populate(g)
  for(let o of g.items){
- if(o.kind==='bird')o.y=center(o.x)+o.side*(gap(o.x)*.55+15*sin(g.t*3+o.x))
+ if(o.kind==='bird')o.y=center(o.x)+o.side*(gap(o.x)*.61+11*sin(g.t*3+o.x))
  if(o.x<g.x-65&&!o.missed){o.missed=true;if(o.kind==='star')g.combo=0}
  if(o.missed||Math.abs(g.x-o.x)>64||Math.hypot(g.x-o.x,g.y-o.y)>(o.kind==='bird'?49:55))continue
  o.gone=true
  if(o.kind==='bird'){hit('撞上了紫羽鸟');if(mode!=='play')return;continue}
- for(let j=0;j<10;j++)g.fx.push({x:o.x,y:o.y,vx:cos(j*2.4)*130,vy:sin(j*2.4)*130,life:1,col:j%2?'#ffb725':'white'})
+ fx(o.kind);for(let j=0;j<10;j++)g.fx.push({x:o.x,y:o.y,vx:cos(j*2.4)*130,vy:sin(j*2.4)*130,life:1,col:j%2?'#ffb725':'white'})
  if(o.kind==='bubble'){g.shield=true;message('泡泡护盾 · 抵挡一次碰撞')}
  if(o.kind==='time'){g.slow=5;message('慢时钟 · 减速 5 秒')}
- if(o.kind==='star'){g.stars++;g.combo++;g.top=max(g.top,g.combo);g.bonus+=10;if(g.combo%5===0){g.bonus+=50;message(g.combo+' 连星！额外 +50 分')}}
+ if(o.kind==='star'){g.stars++;g.combo++;g.top=max(g.top,g.combo);g.bonus+=10;if(g.combo%5===0){g.bonus+=50;fx("combo");message(g.combo+' 连星！额外 +50 分')}}
  }
  g.items=g.items.filter(o=>!o.gone&&o.x>g.x-X-64)
  g.fx=g.fx.filter(p=>{p.life-=dt*2.4;p.x+=p.vx*dt;p.y+=p.vy*dt;return p.life>0})
@@ -189,113 +188,88 @@ function modal(title,body,primary,act,other='',act2=null){
  $('secondary').hidden=!other;$('secondary').textContent=other;$('secondary').onclick=act2
 }
 function table(current){
- return records.slice(0,5).map((r,i)=>'<div class="row '+(r===current?'current':'')+'">'+(i+1)+'<img src="'+$('grid').children[r.id].firstChild.src+'">'+names[r.id]+' · '+(r.voice?'声控':'触控')+'<b>'+r.score+' 分</b></div>').join('')||'还没有成绩，来飞第一趟吧！'
+ return records.slice(0,5).map((r,i)=>'<div class="row '+(r===current?'current':'')+'">'+(i+1)+'<img src="'+$('grid').children[r.id].firstChild.src+'">'+names[r.id]+'<b>'+r.score+' 分</b></div>').join('')||'还没有成绩，来飞第一趟吧！'
 }
 function finish(reason){
- mode='end';stop();let g=game,r={id:selected,voice,score:score(g)}
+ mode='end';quiet();fx('end');let g=game,r={id:selected,score:score(g)}
  records.push(r);records.sort((a,b)=>b.score-a.score);let pos=records.indexOf(r)+1;records=records.slice(0,100)
  try{localStorage.cloudFlight=JSON.stringify(records)}catch{}
- modal(pos===1?'刷新本机纪录！':'本次飞行结束',reason+' · '+g.t.toFixed(1)+' 秒<br><strong>'+r.score+' 分</strong>　'+Math.floor(g.x/10)+' 米　'+g.stars+' 颗星<br>最高 '+g.top+' 连星 · 本机排名 '+(pos>100?'100 名外':'第 '+pos+' 名')+'<hr style="border:1px dashed #edc799">本机前五'+table(r),'再飞一次',()=>voice?listen():ready(false),voice?'换触控玩':'换声控玩',()=>voice?ready(false):listen())
+ modal(pos===1?'刷新本机纪录！':'本次飞行结束',reason+' · '+g.t.toFixed(1)+' 秒<br><strong>'+r.score+' 分</strong>　'+Math.floor(g.x/10)+' 米　'+g.stars+' 颗星<br>最高 '+g.top+' 连星 · 本机排名 '+(pos>100?'100 名外':'第 '+pos+' 名')+'<hr style="border:1px dashed #edc799">本机前五'+table(r),'再飞一次',()=>ready())
 }
-function stop(){
- session++;press=false;level=0
- if(stream)stream.getTracks().forEach(t=>t.stop());stream=null
- if(ac)ac.close().catch(()=>{});ac=an=null
+const music=$('song'),flight=$('flight')
+let enabled=true,ac
+music.volume=.38;flight.volume=.36
+function quiet(){music.pause();flight.pause()}
+function audio(){
+ if(!enabled||document.hidden)return
+ try{
+  const Audio=window.AudioContext||window.webkitAudioContext
+  if(!ac&&Audio)ac=new Audio()
+  if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})
+ }catch{}
+ const track=mode==='home'?music:flight
+ if(track.paused)track.play().catch(()=>{})
 }
-const music=$('song')
-let enabled=true
-music.volume=.38
-function quiet(){music.pause();music.currentTime=0}
-function playMenu(){
- if(mode!=='home'||!enabled||document.hidden)return
- music.play().catch(()=>{})
+function fx(key){
+ if(!enabled||!ac||document.hidden)return
+ const sounds={
+  flap:[[330,745,.105,.042]],star:[[930,1440,.135,.085]],
+  combo:[[1175,1450,.17,.07,.09],[1568,2093,.24,.055,.19]],
+  bubble:[[275,1000,.26,.075],[640,1380,.19,.06,.13]],
+  time:[[1050,420,.32,.06],[850,340,.36,.045,.12]],
+  pop:[[610,135,.16,.11]],end:[[435,155,.23,.105],[260,75,.38,.1,.18]]
+ }
+ for(const [f,to,d,amp,delay=0] of sounds[key]){
+  const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime+delay
+  o.type=key==='end'?'triangle':'sine'
+  o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d)
+  a.gain.setValueAtTime(.0001,t);a.gain.linearRampToValueAtTime(amp,t+.008);a.gain.exponentialRampToValueAtTime(.0001,t+d)
+  o.connect(a);a.connect(ac.destination);o.start(t);o.stop(t+d+.01)
+ }
 }
-music.onplaying=()=>{if(mode!=='home')quiet();else $('music').textContent='♫ 音乐开'}
-music.onpause=()=>{$('music').textContent=enabled?'♫ 音乐':'♫ 音乐关'}
 $('music').onclick=()=>{
- enabled=music.paused
- if(enabled)playMenu();else quiet()
+ enabled=!enabled||music.paused
+ if(enabled)audio();else quiet()
+ $('music').textContent=enabled?'♫ 声音开':'♫ 声音关'
 }
-$('home').addEventListener('click',e=>{if(e.isTrusted&&!e.target.closest('#music')&&music.paused)playMenu()})
+music.onplaying=()=>{$('music').textContent='♫ 声音开'}
+$('home').addEventListener('click',e=>{if(mode==='home'&&e.isTrusted&&!e.target.closest('#music'))audio()})
 function home(){
- stop();mode='home';playMenu();$('veil').hidden=$('pause').hidden=true;$('home').hidden=false
+ quiet();mode='home';if(last)audio();$('veil').hidden=$('pause').hidden=true;$('home').hidden=false
  $('best').textContent='★  最高 '+(records[0]?.score||0)+' 分'
 }
-function ready(m,resume=false){
- quiet();if(!m)stop()
- voice=m;mode='ready';press=false;level=0
+function ready(resume=false){
+ quiet();mode='ready';if(!resume)flight.currentTime=0;audio()
  if(!resume)phase=Math.random()*2*pi
  if(!resume)game={x:0,y:360,v:0,t:0,n:0,next:360,stars:0,bonus:0,combo:0,top:0,inv:0,slow:0,msgTime:0,items:[],fx:[],shield:false}
  populate(game);$('home').hidden=$('veil').hidden=true;$('pause').hidden=false
 }
 function pause(){
  if(mode!=='play'&&mode!=='ready')return
- mode='pause';stop()
- modal('休息一下','飞行进度已保留<br>星星 +10 分，每连吃 5 颗再加 50 分<br>避开紫羽鸟，收集护盾与慢时钟','继续飞行',()=>voice?listen(true):ready(false,true),'重新开始',()=>voice?listen():ready(false))
+ mode='pause';quiet()
+ modal('休息一下','飞行进度已保留<br>星星 +10 分，每连吃 5 颗再加 50 分<br>避开紫羽鸟，收集护盾与慢时钟','继续飞行',()=>ready(true),'重新开始',()=>ready())
 }
-function fallback(resume,why){
- stop();mode='error'
- modal('麦克风暂时不可用',why+'<br>可以长按屏幕上升，松开下降。','切换到触控',()=>ready(false,resume),'重试声控',()=>listen(resume))
-}
-async function listen(resume=false){
- quiet();stop();mode='wait';let ticket=session
- modal('开启麦克风','请允许浏览器使用麦克风<br>授权后先安静一秒，再轻声哼唱。','改用触控',()=>ready(false,resume))
- try{
- const Audio=window.AudioContext||window.webkitAudioContext
- if(!navigator.mediaDevices?.getUserMedia||!Audio)return fallback(resume,'此浏览器未提供拾音功能。')
- ac=new Audio();let run=ac.resume().catch(()=>{})
- const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}})
- if(ticket!==session){s.getTracks().forEach(t=>t.stop());return}
- stream=s;await run;if(ticket!==session)return
- if(ac.state!=='running')return fallback(resume,'音频输入未启动。')
- s.getAudioTracks()[0].onended=()=>{if(ticket===session)fallback(mode==='play'||mode==='ready'||resume,'拾音已中断。')}
- an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(s).connect(an);data=new Float32Array(1024)
- mode='cal';cal={t:0,samples:[],resume};peak=0
- modal('先安静一秒','正在测量环境音<br><meter id="meter" max="1"></meter><div id="hint">请稍等…</div>','改用触控',()=>ready(false,resume))
- }catch(e){if(session===ticket)fallback(resume,e.name==='NotAllowedError'?'未获得麦克风权限。':'找不到可用的麦克风。')}
-}
-function input(dt){
- if(!an){level=press?1:0;return}
- an.getFloatTimeDomainData(data);let sum=0;for(let v of data)sum+=v*v
- let rms=Math.sqrt(sum/data.length)
- if(mode==='cal'){
- cal.t+=dt
- if(cal.t<1.25){if(cal.t>.15)cal.samples.push(rms);$('meter').value=cal.t/1.25;return}
- noise=cal.samples.sort((a,b)=>a-b)[Math.floor(cal.samples.length*.65)]||0;mode='test'
- $('title').textContent='试着哼一声';$('body').innerHTML='声音越大，能量条越长<br><meter id="meter" max="1"></meter><div id="hint">轻声「嗯——」试试</div>'
- $('secondary').hidden=false;$('secondary').textContent='重新校准';$('secondary').onclick=()=>listen(cal.resume)
- }
- let base=noise*1.55+.001
- if(mode==='test'){
- peak=max(peak*.996,rms)
- if(peak>base*1.25+.001&&$('primary').textContent!=='准备起飞'){
- $('hint').textContent='听到啦！起飞后安静就会下降'
- $('primary').textContent='准备起飞';$('primary').onclick=()=>ready(true,cal.resume)
- }
- }
- level=clamp(Math.sqrt(max(0,rms-base)/max(.003,(peak-base)*.82)))
- if(mode==='test')$('meter').value=level
+function flap(){
+ if(mode!=='play'&&mode!=='ready')return
+ mode='play';game.v=-285-35*difficulty(game.x)
+ audio();fx('flap')
 }
 function loop(now){
  let dt=min(.08,(now-last)/1000);last=now;clock+=dt
  c.clearRect(0,0,W,720)
  if(mode==='home')homeDraw()
- if(['cal','test','ready','play'].includes(mode))input(dt)
- if(mode==='ready'&&level>.36)mode='play'
  if(mode==='play'){for(let t=dt;t>0&&mode==='play';t-=1/120)step(min(t,1/120))}
  if(['ready','play','pause','end'].includes(mode))render()
  requestAnimationFrame(loop)
 }
-cv.onpointerdown=e=>{if(!voice){press=true;cv.setPointerCapture(e.pointerId)}}
-onpointerup=onpointercancel=()=>press=false
-onkeydown=e=>{if(e.code==='Space'&&['ready','play'].includes(mode)){e.preventDefault();press=true}if(e.code==='Escape')pause()}
-onkeyup=()=>press=false
-document.onvisibilitychange=()=>{if(document.hidden){quiet();if(['test','cal','wait'].includes(mode))home();else pause()}}
-window.onpagehide=()=>{quiet();if(['ready','play'].includes(mode))pause();else {home();quiet()}}
+if(window.PointerEvent)cv.onpointerdown=e=>{if(e.isPrimary&&e.button===0)flap()}
+else{cv.ontouchstart=e=>{e.preventDefault();flap()};cv.onmousedown=flap}
+onkeydown=e=>{if(e.code==='Space'&&['ready','play'].includes(mode)){e.preventDefault();if(!e.repeat)flap()}if(e.code==='Escape')pause()}
+document.onvisibilitychange=()=>{if(document.hidden){quiet();pause()}else if(mode==='home')audio()}
+window.onpagehide=()=>{quiet();pause()}
 $('pause').onclick=pause;$('back').onclick=home
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{})
 if(!document.documentElement.requestFullscreen)$('full').hidden=true
-$('mic').onclick=()=>listen()
 $('touch').onclick=()=>ready(false)
 $('rank').onclick=$('best').onclick=()=>{if(!toys.length)return;quiet();mode='rank';modal('本机飞行榜',table()+'<br>每米 1 分 · 每星 10 分 · 五连星加 50 分','选角色',home)}
 function init(){
@@ -305,7 +279,7 @@ function init(){
  b.onclick=()=>{selected=i;$('who').innerHTML='<span>★ '+names[i]+' ★</span>';try{localStorage.puff=i}catch{};Array.from($('grid').children).forEach((el,j)=>el.setAttribute('aria-pressed',j===i))}
  $('grid').append(b)
  })
- $('grid').children[selected].click();$('mic').disabled=false;home();requestAnimationFrame(loop)
+ $('grid').children[selected].click();home();requestAnimationFrame(loop)
 }
 const sheetImage=$('sheet')
 sheetImage.onload=init
