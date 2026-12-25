@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>极光对拍 · 雪球挑战赛</title>
+<meta name="description" content="一人冲榜，两人对拍！看准雪球落进光圈，轻点屏幕打回去。横屏游玩。">
+<style>
+@font-face{font-family:Puff;src:url(round.woff2) format("woff2");font-display:swap}
+*{box-sizing:border-box;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+html{background:#18296b}body{margin:0;overflow:hidden;color:#fff;font:normal min(1vh,.65vw) Puff,system-ui,sans-serif;text-align:center;--blue:#07569d;--berry:#ad2857;--ink:#183672}
+#field,.layer,#rotate{position:fixed;inset:0;width:100%;height:100%}#field{background:#184484 url(arena.jpg) center center/100% 100% no-repeat}
+.layer{pointer-events:none}button{pointer-events:auto;font:inherit;border:none;color:inherit;cursor:pointer;padding:0;background:none;transition:transform .12s;outline-offset:.6em}button:active{transform:translateY(.35vh) scale(.97)}button:disabled{opacity:.62;cursor:wait}button:hover{filter:brightness(1.08)}
+[hidden]{display:none!important}
+.pill,.icon,.badge{display:inline-flex;align-items:center;justify-content:center;gap:.4em;border:.105em solid #edffffb5;background:linear-gradient(#274997eb,#152860ee);border-radius:3em;box-shadow:inset 0 .1em #ffffff2b,0 .18em #12205359;font-size:2.9em;padding:.35em .8em;height:2em}
+svg{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.icon{width:2em;padding:0}.tools{position:fixed;display:flex;gap:1.4em;top:3vh;right:2.4vw}
+#rank{position:absolute;top:3vh;left:2.4vw;color:#ffeaa0}
+.brand{position:absolute;top:10vh;width:100%;transform:rotate(-4deg);filter:drop-shadow(0 .8em .2em #1923614d)}
+.kicker{font-size:3.1em;letter-spacing:.22em;color:#fff7b2;text-shadow:0 .1em #263577}
+h1{font-size:min(16.3em,10.2vw);letter-spacing:.04em;margin:.05em 0 .22em;color:#ffdd53;-webkit-text-stroke:.12em white;paint-order:stroke fill;text-shadow:0 .06em #f38729,0 .103em #ca4e2a,0 .15em white,0 .2em #183273;font-weight:normal}
+h1 span{color:#4fefff;text-shadow:0 .06em #21a6ea,0 .103em #2364bb,0 .15em white,0 .2em #183273}
+#record{color:#ffed91;font-size:2.7em}
+#menu{position:absolute;bottom:10vh;left:50%;width:60vw;transform:translateX(-50%)}
+#rule{margin:0 0 2em;color:#fff;text-shadow:0 .1em #112e68;background:#102b63dc;font-size:2.95em;border-radius:3em;display:inline-block;padding:.45em 1.05em;margin-bottom:1em}
+.cta{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:30em;height:10em;border-radius:5em;border:.55em solid white;background:linear-gradient(#58ecff 0%,#15b9fe 54%,#008deb 100%);box-shadow:inset 0 .55em #ffffff54,0 .72em var(--blue),0 1.3em 1.4em #11236055;text-shadow:0 .26em #19539980}
+.pink{background:linear-gradient(#ff9da3,#ff537b 55%,#ed326a);box-shadow:inset 0 .55em #ffffff54,0 .72em var(--berry),0 1.3em 1.4em #11236055;text-shadow:0 .26em #ae214e80}
+.cta b{font-size:4.15em;line-height:1.1;font-weight:normal;-webkit-text-stroke:.035em} .cta span{font-size:2.2em;margin-top:.18em}.pair{display:flex;justify-content:center;gap:2.6em}
+.choose{position:absolute;top:77%;left:var(--pos);transform:translateX(-50%);font-size:3em;white-space:nowrap;background:linear-gradient(#108ded,#1060bf);border:.15em solid white;box-shadow:0 .18em #163876;border-radius:3em;padding:.33em .76em}
+#right{background:linear-gradient(#ff7894,#e73671);box-shadow:0 .18em #a4234e}
+footer{position:absolute;bottom:1.7vh;width:100%;color:#244770;font-size:2.15em;text-shadow:0 1px white}
+#shade,#rotate{pointer-events:auto;display:flex;align-items:center;justify-content:center;background:#0d204d94;backdrop-filter:blur(6px)}
+.panel{background:linear-gradient(#fffdf4,#ffeeca);border:.7em solid white;border-radius:5em;box-shadow:0 .85em #e6a154,0 2em 5em #0a14388c;color:var(--ink);width:78em;max-width:94vw;padding:3em 4em;position:relative}
+h2{margin:0 0 .35em;font-size:5em;font-weight:normal;-webkit-text-stroke:.035em}
+#content{font-size:3em;line-height:1.46}#content strong{font-weight:normal;font-size:1.67em;color:#ee4468}
+#faces{display:grid;grid-template-columns:repeat(4,1fr);gap:.42em}
+#faces button{background:#d8f2ff;border-radius:.87em;font-size:.92em;padding:.2em}
+#faces button:nth-child(3n){background:#ffd6db}#faces button:nth-child(3n+2){background:#e2eaca}
+#faces button[aria-pressed=true]{outline:.16em solid #ff8347;outline-offset:0;background:#ffe594}
+#faces img{height:4.15em;display:block;margin:auto;max-width:100%;object-fit:contain}
+#actions{margin-top:2.3em}#actions .cta{height:7.6em;width:26em}#actions b{font-size:3.3em}
+#back{font-size:2.9em;color:#465991;margin:1em 0 0;padding:.3em 1em}
+.row{display:flex;align-items:center;gap:.7em;border-radius:.7em;padding:.14em .6em}.row:nth-child(odd){background:#e5f1f9}.row.you{background:#ffda79}.row img{width:1.9em;height:1.9em;object-fit:contain}.row b{margin-left:auto}
+#tip{font-size:2.5em;color:#a1435e;margin-top:.6em}#copyText{width:100%;font:inherit;user-select:text}
+#rotate{display:none;background:#112762;font-size:5vw;z-index:10}
+@media(min-aspect-ratio:21/10){.brand{top:7vh}h1{font-size:19em}#menu{bottom:9vh}.cta{width:35em;height:11em}.choose{font-size:3.5em}.pill,.icon{font-size:3.4em}}
+@media(max-aspect-ratio:3/2){#field{background-size:cover}.brand{top:13vh}#menu{bottom:13vh}}
+@media(orientation:portrait){#rotate{display:flex}}
+#qr{width:34em;max-width:41vh;display:block;margin:1.5em auto;border-radius:1em;image-rendering:pixelated}
+#send{position:absolute;left:2.4vw;top:11vh;font-size:2.6em}
+#rule{pointer-events:auto}
+.choose:active{transform:translate(-50%,3px)}
+@media(max-aspect-ratio:3/2){.tools{right:1vw}.choose{top:76%}}
+</style>
+<img hidden id="sheet" src="../balls.png"><audio id="bgm" src="play.mp3" preload="auto" loop></audio>
+<canvas id="field"></canvas>
+<main class="layer" id="home">
+<button class="pill" id="rank"><svg viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 15v5m-5 1h10"/></svg>战绩榜</button>
+<button class="pill" id="send">分享游戏</button><div class="brand"><div class="kicker">✦ 雪球挑战赛 ✦</div><h1>极光<span>对拍</span></h1><div class="badge" id="record">选手正在入场…</div></div>
+<button class="choose" id="left"></button><button class="choose" id="right"></button>
+<div id="menu"><button id="rule">雪球进入光圈时，轻点回击！  ？</button><div class="pair">
+<button class="cta" id="solo" disabled><b>单人冲榜</b><span>三颗心 · 挑战连击</span></button>
+<button class="cta pink" id="duo" disabled><b>双人对拍</b><span>各点半屏 · 先得五分</span></button></div></div>
+<footer>横屏游玩　·　车内仅限驻车</footer></main>
+<div class="tools"><button class="icon" id="sound" aria-label="声音"></button><button id="full" class="icon" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button><button class="icon" id="pause" aria-label="暂停" hidden>Ⅱ</button></div>
+<section class="layer" id="shade" hidden><div class="panel"><h2 id="title"></h2><div id="content"></div><div id="actions" class="pair"></div><div id="tip"></div><button id="back">返回首页</button></div></section>
+<div id="rotate">请横屏，和朋友来一局 ↻</div><script src="qr.js"></script><script src="ice.js"></script></html>
