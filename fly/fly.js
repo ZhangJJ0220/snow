@@ -35,10 +35,10 @@
 const $=id=>document.getElementById(id),cv=$('stage'),c=cv.getContext('2d'),pi=Math.PI,{sin,cos,min,max,exp,round}=Math
 let phase=0,W,X,D,clock=0,last=0,mode='home',selected=0,toys=[],game,voice=false,press=false,level=0,noise=.003,peak=.06,session=0,stream,ac,an,data,cal,records=[]
 const clamp=(x,a=0,b=1)=>max(a,min(x,b))
-const names='小姜 奶冻 暖暖 鹿仔 樱桃 松松 布丁 芋圆 飞仔 莓莓 栗子 蓝豆'.split(' ')
+const names='姜小暖 云奶冻 桃乐乐 鹿小铃 樱桃酱 松果果 橘子糖 芋圆圆 飞小酷 莓可可 栗子卷 蓝豆豆'.split(' ')
 try{records=JSON.parse(localStorage.cloudFlight||'[]');selected=+localStorage.puff||0}catch{}
 function resize(){
- W=720*innerWidth/innerHeight;X=min(290,W*.23);D=min(devicePixelRatio*innerHeight/720,Math.sqrt(2200000/(720*W)))
+ W=720*innerWidth/innerHeight;X=min(610,W*.225);D=min(devicePixelRatio*innerHeight/720,Math.sqrt(3500000/(720*W)))
  cv.width=W*D;cv.height=720*D;c.setTransform(D,0,0,D,0,0)
  if(innerWidth<innerHeight)pause()
 }
@@ -63,17 +63,17 @@ function doll(x,y,size,tilt,shield){
  let scale=100/max(toy.width,toy.height);c.drawImage(toy,-toy.width*scale/2,-toy.height*scale/2,toy.width*scale,toy.height*scale);c.restore()
 }
 function homeDraw(){
- let u=min(1,W/1058.4),x=W/2-266*u,y=365+86*u+sin(clock*2)*12*u
- c.save();c.translate(x,y);c.scale(u,u)
+ let u=min(1,W/1058.4),wide=W>=1512,x=W/2-(wide?min(W*.265,507.6)+36:266*u),y=(wide?446:365+86*u)+sin(clock*2)*12*u
+ c.save();c.translate(x,y);c.scale(wide?1.1:u,wide?1.1:u)
  for(let i=0;i<8;i++){let a=i*pi/4+clock*.22;star(226*cos(a),155*sin(a),12+5*cos(i+clock*2),a)}
  doll(0,0,277,.06*sin(clock*2),false);c.restore()
 }
-function difficulty(x){return clamp(x/23000)}
+function difficulty(x){return clamp(x/18800)}
 function center(x){
  let d=difficulty(x)
  return 360+clamp(x/850)*((72+41*d)*sin(x/408+x*d/3100)+d*33*sin(x/174+.8+phase)+14*sin(x/231+phase))
 }
-function gap(x){return 210-94*difficulty(x)+10*cos(x/292)}
+function gap(x){return 204-99*difficulty(x)+10*cos(x/292)}
 function edge(x,s){return center(x)+s*gap(x)}
 // Layered candy rails with a shaded rim and curved couplings.
 function rail(s){
@@ -105,7 +105,7 @@ function bird(x,y){
  c.translate(9,2);c.rotate(.8*sin(clock*16));ellipse(13,0,20,11,'#803ccb');ellipse(17,-3,13,5,'#d69dff');c.restore()
 }
 function label(x,y,msg,size=22,fill='#fff'){
- c.font='900 '+size+'px system-ui,sans-serif';c.fillStyle=fill;c.textAlign='center';c.textBaseline='middle';c.fillText(msg,x,y)
+ c.font='900 '+size+'px Puff, sans-serif';c.fillStyle=fill;c.textAlign='center';c.textBaseline='middle';c.fillText(msg,x,y)
 }
 function badge(x,y,w,h){
  c.lineCap='round';path(p=>{p.moveTo(x+h/2,y);p.lineTo(x+w-h/2,y)},null,'#352546aa',h)
@@ -147,7 +147,7 @@ function score(g){return Math.floor(g.x/10)+g.bonus}
 function populate(g){
  while(g.next<g.x+max(W,1500)){
  const x=g.next,n=++g.n
- let kind=n%13===6?(Math.random()<.55?'bubble':'time'):n>12&&n%(x>13000?6:9)===0?'bird':'star'
+ let kind=n%13===6?(Math.random()<.55?'bubble':'time'):n>12&&n%(x>13000?5:8)===0?'bird':'star'
  const side=Math.random()<.5?-1:1
  g.items.push({x,y:center(x)+(kind==='bird'?side*gap(x)*.55:0),kind,side})
  g.next+=kind==='bird'?270:170
@@ -163,7 +163,7 @@ function hit(reason){
 function step(dt){
  const g=game
  g.t+=dt;g.inv-=dt;g.msgTime-=dt;g.slow-=dt
- const speed=(205+175*difficulty(g.x))*(g.slow>0?.58:1)
+ const speed=(219+185*difficulty(g.x))*(g.slow>0?.58:1)
  g.x+=dt*speed
  g.v+=(((170+105*difficulty(g.x))-level*(530+105*difficulty(g.x)))-g.v)*(1-exp(-dt*10))
  g.y+=g.v*dt
@@ -202,12 +202,27 @@ function stop(){
  if(stream)stream.getTracks().forEach(t=>t.stop());stream=null
  if(ac)ac.close().catch(()=>{});ac=an=null
 }
+const music=$('song')
+let enabled=true
+music.volume=.38
+function quiet(){music.pause();music.currentTime=0}
+function playMenu(){
+ if(mode!=='home'||!enabled||document.hidden)return
+ music.play().catch(()=>{})
+}
+music.onplaying=()=>{if(mode!=='home')quiet();else $('music').textContent='♫ 音乐开'}
+music.onpause=()=>{$('music').textContent=enabled?'♫ 音乐':'♫ 音乐关'}
+$('music').onclick=()=>{
+ enabled=music.paused
+ if(enabled)playMenu();else quiet()
+}
+$('home').addEventListener('click',e=>{if(e.isTrusted&&!e.target.closest('#music')&&music.paused)playMenu()})
 function home(){
- stop();mode='home';$('veil').hidden=$('pause').hidden=true;$('home').hidden=false
+ stop();mode='home';playMenu();$('veil').hidden=$('pause').hidden=true;$('home').hidden=false
  $('best').textContent='★  最高 '+(records[0]?.score||0)+' 分'
 }
 function ready(m,resume=false){
- if(!m)stop()
+ quiet();if(!m)stop()
  voice=m;mode='ready';press=false;level=0
  if(!resume)phase=Math.random()*2*pi
  if(!resume)game={x:0,y:360,v:0,t:0,n:0,next:360,stars:0,bonus:0,combo:0,top:0,inv:0,slow:0,msgTime:0,items:[],fx:[],shield:false}
@@ -223,7 +238,7 @@ function fallback(resume,why){
  modal('麦克风暂时不可用',why+'<br>可以长按屏幕上升，松开下降。','切换到触控',()=>ready(false,resume),'重试声控',()=>listen(resume))
 }
 async function listen(resume=false){
- stop();mode='wait';let ticket=session
+ quiet();stop();mode='wait';let ticket=session
  modal('开启麦克风','请允许浏览器使用麦克风<br>授权后先安静一秒，再轻声哼唱。','改用触控',()=>ready(false,resume))
  try{
  const Audio=window.AudioContext||window.webkitAudioContext
@@ -275,19 +290,19 @@ cv.onpointerdown=e=>{if(!voice){press=true;cv.setPointerCapture(e.pointerId)}}
 onpointerup=onpointercancel=()=>press=false
 onkeydown=e=>{if(e.code==='Space'&&['ready','play'].includes(mode)){e.preventDefault();press=true}if(e.code==='Escape')pause()}
 onkeyup=()=>press=false
-document.onvisibilitychange=()=>{if(document.hidden){if(['test','cal','wait'].includes(mode))home();else pause()}}
-window.onpagehide=()=>{if(['ready','play'].includes(mode))pause();else home()}
+document.onvisibilitychange=()=>{if(document.hidden){quiet();if(['test','cal','wait'].includes(mode))home();else pause()}}
+window.onpagehide=()=>{quiet();if(['ready','play'].includes(mode))pause();else {home();quiet()}}
 $('pause').onclick=pause;$('back').onclick=home
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{})
 if(!document.documentElement.requestFullscreen)$('full').hidden=true
 $('mic').onclick=()=>listen()
 $('touch').onclick=()=>ready(false)
-$('rank').onclick=$('best').onclick=()=>{if(!toys.length)return;mode='rank';modal('本机飞行榜',table()+'<br>每米 1 分 · 每星 10 分 · 五连星加 50 分','选角色',home)}
+$('rank').onclick=$('best').onclick=()=>{if(!toys.length)return;quiet();mode='rank';modal('本机飞行榜',table()+'<br>每米 1 分 · 每星 10 分 · 五连星加 50 分','选角色',home)}
 function init(){
  $('grid').textContent='';toys=atlas('sheet');$('touch').disabled=false
  toys.forEach((tile,i)=>{
- const b=document.createElement('button'),img=new Image();img.src=tile.toDataURL();img.alt=names[i];b.append(img)
- b.onclick=()=>{selected=i;try{localStorage.puff=i}catch{};Array.from($('grid').children).forEach((el,j)=>el.setAttribute('aria-pressed',j===i))}
+ const b=document.createElement('button'),img=new Image();img.src=tile.toDataURL();img.alt='';b.append(img);const name=document.createElement('span');name.textContent=names[i];b.append(name)
+ b.onclick=()=>{selected=i;$('who').innerHTML='<span>★ '+names[i]+' ★</span>';try{localStorage.puff=i}catch{};Array.from($('grid').children).forEach((el,j)=>el.setAttribute('aria-pressed',j===i))}
  $('grid').append(b)
  })
  $('grid').children[selected].click();$('mic').disabled=false;home();requestAnimationFrame(loop)
