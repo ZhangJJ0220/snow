@@ -1,0 +1,52 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>王牌同学 · 云端突击队</title>
+<style>
+@font-face{font-family:puff;src:url(ace.woff2);font-display:swap}
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+body{margin:0;overflow:hidden;background:#122741;color:#fff;font:normal min(1vh,.62vw) puff,system-ui,sans-serif}
+canvas,main,#modal,#turn{position:fixed;inset:0;width:100%;height:100%}
+main{display:flex;align-items:center;justify-content:center;gap:6em;background:linear-gradient(105deg,#07407866,transparent 56%)}
+button{font:inherit;cursor:pointer;border:none;color:inherit;background:none;padding:0;transition:transform .12s}
+button:active{transform:translateY(.25em) scale(.97)}button:disabled{opacity:.62}
+#intro{width:64em;text-align:center;align-self:center;position:relative}
+#brand{transform:rotate(-5deg);margin-bottom:1em}
+.kicker{display:inline-block;font-size:2.6em;letter-spacing:.23em;background:#123661;padding:.24em .9em .32em;border-radius:.6em;color:#ffdf77;border:.1em solid #fff9}
+h1{font-size:14em;margin:0;letter-spacing:.01em;line-height:1.18;color:#fff;paint-order:stroke fill;-webkit-text-stroke:.09em #123262;text-shadow:0 .075em #143160,0 .12em #16376d,0 .17em #11345a66;transform:skew(-8deg)}
+h1 b{color:#ffe45e}
+#hero{width:58em;height:44em;object-fit:contain;filter:drop-shadow(0 2em 1em #14325b68);animation:bob 3s infinite ease-in-out}
+@keyframes bob{50%{transform:translateY(-1.5em) rotate(-3deg)}}
+#callsign{display:inline-block;background:#10284be8;border:.11em solid #dff8ff;border-radius:2em;font-size:3.3em;padding:.36em 1.1em;box-shadow:0 .18em #13274e44}
+.panel{width:73em;border:.6em solid #e3faff;background:linear-gradient(150deg,#244b7afc,#101e40fa);padding:3em 3.5em;border-radius:4em;box-shadow:0 1em #102953,0 2em 4em #0b214877,inset 0 .5em #ffffff22;text-align:center}
+#head{display:flex;justify-content:space-between;font-size:3em;align-items:center}
+#head span{color:#ffdc65;font-size:.84em}
+#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.1em;margin:2.2em 0}
+#grid button{height:14.2em;background:linear-gradient(#e4f9ff,#93d4ec);border-radius:2em;color:#162c53;box-shadow:inset 0 -.55em #15467729;position:relative}
+#grid img{height:74%;width:100%;object-fit:contain;display:block;filter:drop-shadow(0 .3em .2em #15306845)}
+#grid span{font-size:2.2em}
+#grid [aria-pressed=true]{background:linear-gradient(#fff5ab,#ffbf45);outline:.48em solid #ff9a26;transform:rotate(-3deg)}
+#grid [aria-pressed=true]:after{content:'✓';position:absolute;right:-.3em;top:-.3em;background:#ff6d34;color:white;border-radius:100%;height:1.32em;width:1.32em;font-size:2.6em}
+.go{font-size:4.2em;border-radius:2em;background:linear-gradient(#fff485,#ffb82e);box-shadow:inset 0 .1em white,0 .16em #e26c28,0 .25em #0a1c3e;color:#122c55;padding:.35em 1.7em .46em;width:95%;margin:.25em 0 .5em;-webkit-text-stroke:.035em}
+.link{font-size:2.75em;color:#c8efff;padding:.34em .8em}
+footer{font-size:2.1em;color:#c1d8f6;margin-top:.6em}
+nav{position:fixed;left:2.2vh;top:2vh;display:flex;gap:1vh}
+nav button,#pause{font-size:2.6vh;border:.22vh solid #cff0ff99;background:#11274ddd;border-radius:4vh;padding:.8vh 1.8vh}
+#pause{position:fixed;right:2vh;top:2vh;width:7vh;height:7vh}
+#modal,#turn{display:flex;align-items:center;justify-content:center;background:#09193399;backdrop-filter:blur(5px)}
+#modal .panel{width:83em;max-width:95vw}
+h2{font-size:5em;margin:0;color:#ffda62}
+#info{font-size:2.8em;line-height:1.6;margin:.8em 0}
+#info img{width:100%;height:7em;object-fit:cover;border-radius:.65em}
+#info strong{color:#ffdf65}
+.row{display:flex;align-items:center;gap:.7em;text-align:left;background:#081b3b66;border-radius:.7em;padding:.25em .55em;margin:.2em 0}
+.row b{width:1.6em;line-height:1.6em;color:#102847;border-radius:50%;text-align:center}
+#turn{display:none;font-size:5vw;background:#10284b}
+@media(min-aspect-ratio:23/10){main{gap:15em}main .panel{width:103em}#grid{grid-template-columns:repeat(6,1fr)}#grid button{height:19em}#grid span{font-size:2.8em}#intro{width:78em}#hero{width:70em;height:50em}h1{font-size:17em}}
+@media(orientation:portrait){#turn{display:flex}}
+[hidden]{display:none!important}
+</style>
+<canvas id="screen"></canvas>
+<main id="menu"><div id="intro"><div id="brand"><div class="kicker">★ 云端突击队 ★</div><h1>王牌<b>同学</b></h1></div><img id="hero" alt=""><div><div id="callsign">机库整备中…</div></div></div>
+<section class="panel"><div id="head">选择座机<span id="best">最高分 0</span></div><div id="grid"></div><button class="go" id="go" disabled>正在整备…</button><div><button class="link" id="manual">作战手册</button><button class="link" id="route">关卡情报</button></div><footer>拖动飞行 · 自动开火 · 车内仅限驻车游玩</footer></section>
+<nav><button id="sound">♫ 声音开</button><button id="full">全屏</button></nav></main>
+<button hidden id="pause" aria-label="暂停">Ⅱ</button>
+<section id="modal" hidden><div class="panel"><h2 id="title"></h2><div id="info"></div><button id="ok" class="go"></button><button id="back" class="link">返回机库</button></div></section>
+<div id="turn">请横屏驾驶 ↻</div><script src="ace.js"></script></html>
