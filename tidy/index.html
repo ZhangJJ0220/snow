@@ -1,0 +1,95 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>理想收纳师</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+:root{--ink:#653518;--rim:#fff4da;--gold:#ffcc51;--teal:#087f7b}
+body{margin:0;font:800 min(1vh,.59vw) 'Yuanti SC','PingFang SC',system-ui,sans-serif;color:var(--ink);background:#64311a;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:none;padding:0;background:none;transition:transform .12s}
+button:active{transform:translateY(.22em) scale(.96)}
+button:disabled{cursor:default;filter:saturate(.52);opacity:.65}
+#game{position:fixed;inset:0;display:grid;grid-template-rows:14em minmax(0,1fr) 12.6em;isolation:isolate}
+.wood{background:repeating-linear-gradient(3deg,#fa9a3900 0 1.8em,#9c3e0d0b 2em 2.2em,#f9bb6c00 2.4em 3.4em),linear-gradient(#ffd993,#f2a451 76%,#d87732);box-shadow:inset 0 .6em #ffedb2,inset 0 -.65em #a44b23,0 .5em 1.3em #54230e66}
+header,footer{z-index:1;display:flex;align-items:center;justify-content:space-between;padding:0 2.2em;position:relative}
+#brand{transform:rotate(-4deg);text-align:center}
+h1{margin:0;font-size:4.55em;color:#d65725;font-weight:1000;letter-spacing:.02em;-webkit-text-stroke:.16em #fff9d9;paint-order:stroke fill;text-shadow:0 .11em #fff2ca,0 .18em #b05b29}
+#place{font-size:2.2em;border-radius:2em;padding:.13em .8em;display:inline-block;margin-top:.38em;color:white;background:#914721;box-shadow:0 .1em #ffe7aa}
+#goals,#slots,#tools,.group{display:flex;align-items:center;justify-content:center;gap:1.2em}
+#goals,#slots{position:absolute;left:50%;transform:translateX(-50%)}
+.bin,.btn,.tool,#progress,.paper{background:linear-gradient(#fffef3,#ffe2ac);border:.32em solid #a55828;box-shadow:inset 0 .42em white,inset 0 -.57em #edbc79,0 .5em #a95525,0 .7em .8em #8537114d;border-radius:2.25em}
+.bin{display:flex;width:24em;height:10.7em;align-items:center;justify-content:space-evenly}
+.bin img,.slot img,.thing img,.fly img{object-fit:contain;height:100%;width:100%;display:block;pointer-events:none}
+.bin img{width:9.2em;height:8.3em;filter:drop-shadow(.1em .45em .3em #7d4b3655)}
+.bin b{display:block;text-align:center;font-size:2.32em;line-height:1.32}
+.bin i{display:block;background:linear-gradient(#42d8bf,#07908c);color:white;padding:0 .75em;font-size:2.36em;border-radius:1em;text-align:center;font-style:normal;box-shadow:inset 0 -.15em #01646555;text-shadow:0 .1em #166766}
+.done{color:var(--teal);font-size:4em}
+#tools{gap:1.35em}
+.btn{height:7.9em;width:7.9em;border-radius:50%;display:grid;place-items:center}
+svg{width:4.2em;height:4.2em;fill:none;stroke:#784322;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#play{position:relative;overflow:hidden;background:#c7966b}
+#room{width:100%;height:100%;display:block;object-fit:fill}
+#objects{position:absolute;inset:0}
+.thing{position:absolute;transform:translate(-50%,-50%) rotate(var(--rot));border-radius:50%;filter:drop-shadow(.26em .65em .33em #41160866);will-change:auto}
+.thing:active{transform:translate(-50%,-50%) scale(.94)}
+.thing img{filter:saturate(1.05)}
+@keyframes light{50%{filter:drop-shadow(0 0 1em white) drop-shadow(0 0 1.1em #ffcc19);transform:translate(-50%,-63%) scale(1.15)}}
+.hint{animation:light .72s infinite;z-index:2}
+.hint:after{content:"";border:.46em dashed #fffaab;border-radius:50%;position:absolute;inset:-.6em}
+footer{box-shadow:0 -.6em #8f4722}
+#slots{padding:.65em 1em;gap:.56em;background:#a85e32;box-shadow:0 .38em #ffe3a2,inset 0 .45em .56em #662e15;border-radius:2.1em}
+.slot{width:8em;height:8em;box-shadow:inset 0 .5em .7em #7b381448,0 .2em #78381e;background:#ffe0aa;border-radius:1.46em;padding:.55em}
+.slot img{filter:drop-shadow(0 .25em .14em #7e411c66)}
+#progress{width:25em;padding:.9em 2em 1.25em}
+#count{font-size:2.5em;display:block;text-align:center}
+#track{border-radius:1em;height:1.6em;background:#b77743;margin-top:.45em;box-shadow:inset 0 .36em .4em #7d3c22}
+#bar{border-radius:inherit;height:100%;background:linear-gradient(#85ffe4,#039995);transition:width .35s}
+.tool{display:flex;align-items:center;justify-content:center;gap:.8em;width:14.1em;height:7em}
+.tool b{font-size:2.65em}
+#tip{background:linear-gradient(#fff27e,#ffb31d);box-shadow:inset 0 .42em #fffbb6,inset 0 -.48em #ee8a09,0 .5em #b34d1a}
+#tip svg{fill:#fff6a4}
+#msg{position:absolute;bottom:14.8em;left:50%;transform:translateX(-50%);background:#482218e6;color:white;padding:.9em 2.6em;border-radius:4em;pointer-events:none;z-index:4;white-space:nowrap}
+#msg span{font-size:2.6em}
+.fly{position:fixed;z-index:8;pointer-events:none}
+#modal,#turn{position:fixed;inset:0;display:flex;justify-content:center;align-items:center;z-index:10;background:#32110988;backdrop-filter:blur(5px)}
+.paper{padding:3em 5em 4em;text-align:center;width:80em;border-radius:4em;border:.65em solid #fff3c9}
+h2{font-size:4.8em;margin:0 0 .3em;color:#9c441b}
+#info{font-size:2.9em;line-height:1.82}
+#info img{width:100%;height:4em;object-fit:cover;vertical-align:middle;border-radius:.5em}
+.action,.pick{display:block;background:linear-gradient(#51dbc0,#009a91);box-shadow:inset 0 .12em #fff6,0 .16em #026e67;color:white;text-shadow:0 .09em #15573c66;font-size:3.2em;padding:.42em 1em;min-width:12em;margin:.68em auto 0;border-radius:2em}
+.alt{background:linear-gradient(#fff6d6,#ffc464);box-shadow:0 .15em #d88139;color:#7a411a;text-shadow:none}
+.pick{display:flex;gap:1em;align-items:center;width:100%;padding:.4em .6em;background:#fff8e5;color:#723a16;text-shadow:none;border-radius:1em;box-shadow:0 .13em #df9e5e;font-size:1em}
+.pick img{max-width:38%}.pick small{margin-left:auto;color:#00857d}
+#turn{display:none;font-size:5vw;background:#96512c;color:#fff6cd}
+@media(min-aspect-ratio:9/4){
+ #game{grid-template-columns:1fr 79% 1fr;grid-template-rows:1fr}
+ header,footer{flex-direction:column;justify-content:center;gap:4em;padding:1em 0}
+ #goals,#slots{position:static;transform:none;flex-direction:column}
+ .bin{width:21em;height:13em;flex-direction:row}
+ .bin img{width:8em}h1{font-size:3.65em}
+ #slots{flex-direction:row;flex-wrap:wrap;width:20em;padding:1em;gap:.7em}
+ .slot{width:8.6em;height:8.6em}
+ .group{flex-direction:column}#progress{width:20em}
+ #msg{bottom:4em}
+}
+@media(min-aspect-ratio:27/10){#game{grid-template-columns:1fr min(76%,244vh) 1fr}header,footer{gap:4.6em}.bin{width:min(27em,11vw)}.group{gap:1.8em}.tool{width:19em}}
+@media(max-height:500px){.bin b,.bin i{font-size:2.8em}#place{font-size:2.65em}.tool b{font-size:3em}.tool{height:8.7em}.btn{width:9em;height:9em}}
+@media(orientation:portrait){#turn{display:flex}}
+[hidden]{display:none!important}
+</style>
+<div id="game">
+<header class="wood">
+<button id="brand"><h1>理想收纳师</h1><span id="place">整理中…</span></button>
+<div id="goals"></div>
+<div id="tools">
+<button class="btn" id="sound" aria-label="声音"><svg viewBox="0 0 24 24"><path d="M9 17V6l11-3v13M9 6v4l11-3"/><ellipse cx="6" cy="18" rx="3.2" ry="2.5" fill="#874421"/><ellipse cx="17" cy="17" rx="3.2" ry="2.5" fill="#874421"/><path hidden id="mute" d="M2 2l20 20" style="stroke:#ec583c;display:none"/></svg></button>
+<button class="btn" id="menu" aria-label="菜单"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+</div></header>
+<div id="play"><img id="room" alt=""><div id="objects"></div></div>
+<footer class="wood">
+<div id="progress"><b id="count">正在准备</b><div id="track"><div id="bar"></div></div></div>
+<div id="slots" aria-label="七格暂存区"></div>
+<div class="group"><button class="tool" id="undo" disabled><svg viewBox="0 0 24 24"><path d="M10 5L3 11l7 6M4 11h9q8 0 8 9"/></svg><b>撤回</b></button><button class="tool" id="tip"><svg viewBox="0 0 24 24"><path d="M9 17q0-2-2-4a7 7 0 1 1 10 0q-2 2-2 4zM10 21h4"/></svg><b>提示</b></button></div></footer>
+<div id="msg" hidden role="status"><span></span></div></div>
+<div id="modal" hidden><div class="paper"><h2 id="title"></h2><div id="info"></div><div id="actions"></div></div></div>
+<div id="turn">请横屏游玩 ↻</div>
+<audio id="bgm" preload="none" loop src="afternoon.mp3"></audio>
+<script src="tidy.js"></script></html>
