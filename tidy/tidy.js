@@ -2,27 +2,61 @@
 const $=id=>document.getElementById(id);
 const names='小熊 耳机 闹钟 袜子 相机 书本 小鸭 兔兔 手套 毛帽 铃铛 礼盒 奶茶 甜甜圈 牛角包 草莓 柠檬 牛奶 小蛋糕 蝴蝶饼 热可可 雪人 姜饼人 拐杖糖'.split(' ');
 const levels=[
- ['阳光阁楼',[0,1,2,3,4,5,6,7],4,[
- [34,80,39],[95,78,36],[144,77,34],[25,123,36],[53,129,27],[95,115,33],[143,110,32],[33,165,40],[95,151,35],[144,143,32],
- [443,29,32],[489,28,34],[529,31,27],[459,62,29],[512,62,29],
- [211,119,40],[246,125,30],[310,117,44],[339,126,28],[365,120,36],
- [439,144,40],[489,145,43],[544,146,46],[520,165,36],
- [35,211,47],[74,219,32],[111,207,47],[167,208,37],[226,229,49],[279,251,48],[356,225,49],[408,264,41]]],
- ['海风甜品铺',[12,13,15,17,16,18,14,19],5,[
- [174,50,25],[159,72,24],[192,71,24],[253,28,29],[292,27,30],[327,29,26],[388,27,30],
- [270,55,24],[312,55,23],[374,55,24],[485,27,29],[534,27,30],[507,51,22],
- [130,108,25],[164,107,25],[146,131,25],[179,132,23],[474,106,26],[507,105,24],[542,105,25],[491,130,26],[531,131,25],
- [75,140,34],[123,152,43],[155,159,30],[203,153,40],[255,157,34],[291,151,46],[322,162,29],[370,152,43],[434,153,41],[463,162,28],
- [59,214,51],[104,209,55],[169,209,56],[219,218,47],[295,210,58],[370,213,56],[447,210,59],[510,212,55]]],
- ['雪夜暖屋',[21,8,20,10,22,9,23,11,0,5],5,[
- [91,62,37],[126,65,32],[149,69,25],[173,49,28],[190,74,22],[162,96,22],[187,118,23],[160,116,25],
- [438,48,29],[460,73,23],[429,73,23],[439,95,21],[461,117,23],[427,118,22],
- [269,124,30],[300,125,29],[327,121,36],[353,127,23],[553,102,43],
- [68,179,35],[99,181,27],[139,167,38],[185,168,36],[209,176,25],
- [421,151,36],[469,155,42],[506,161,34],[548,181,44],[522,192,24],
- [255,153,41],[290,154,37],[330,155,35],[236,175,36],[271,178,33],[310,174,42],[351,176,38],
- [30,209,51],[75,216,41],[49,236,36],[133,215,42],[172,233,44],[199,207,31],[222,254,45],[260,263,37],[296,216,32],[327,259,48],[385,253,42],[416,225,34],[465,260,45],[534,259,54]]]
+ ['阳光阁楼',[0,1,2,3,4,5,6,7,8,9,10,11],8,[
+ [20,149,79,5,35],[20,149,117,5,35],[21,149,154,5,35],
+ [425,534,28,5,31],[432,539,60,5,31],
+ [203,374,108,6,37],[211,370,128,6,33],
+ [429,559,135,5,43],[422,560,159,5,42],[465,553,184,4,38],
+ [24,117,208,4,42],[17,123,225,4,33],
+ [165,418,200,8,40],[153,435,228,9,42],[148,560,263,11,47]
+ ]],
+ ['海风甜品铺',[12,13,15,17,16,18,14,19,20,22,23,11,6,2],10,[
+ [156,193,46,2,26],[156,193,70,2,27],
+ [243,406,27,7,30],[247,404,54,7,29],
+ [472,548,27,4,29],[472,548,51,4,26],
+ [128,183,106,3,29],[119,185,130,4,27],[467,550,105,4,29],[467,550,131,4,29],
+ [32,89,144,3,34],[217,419,117,7,35],
+ [118,462,147,12,38],[116,468,166,12,36],
+ [66,518,190,15,40],[44,537,210,15,43],[26,553,231,13,45]
+ ]],
+ ['雪夜暖屋',[21,8,20,10,22,9,23,11,0,5,7,3,4,2,1,18,13,14],10,[
+ [68,149,64,4,32],[160,193,50,2,25],[160,193,73,2,25],[160,193,95,2,25],[160,193,117,2,25],
+ [426,463,49,2,26],[426,463,73,2,25],[426,463,96,2,25],[426,463,118,2,26],
+ [265,362,121,5,30],[239,379,137,6,29],[517,563,105,3,33],
+ [28,151,169,6,34],[41,198,186,7,33],
+ [419,546,138,5,39],[416,530,156,5,35],[516,562,188,3,37],
+ [246,349,150,5,34],[242,348,167,5,33],[232,360,186,6,34],
+ [22,209,206,8,36],[16,195,228,8,36],[16,181,252,7,37],
+ [387,471,190,4,34],[391,488,213,5,33],[237,331,228,5,32],
+ [207,557,243,13,37],[191,557,269,14,39]
+ ]]
 ];
+// Each pair uses a later category to cover an earlier one. Clearing in
+// goal order frees the blockers at every change, using at most 3 spaces.
+function deal(i,types,n,rows){
+ const layers=i+1,remaining=types.map(()=>n),piles=[];
+ for(let j=0;j<types.length-3;j++)for(let k=0;k<layers;k++){
+  piles.push([types[j],types[j+3]]);remaining[j]--;remaining[j+3]--
+ }
+ remaining.forEach((num,j)=>{for(let k=0;k<num;k++)piles.push([types[j]])});
+ const spots=[];
+ for(const [a,b,y,count,size] of rows)for(let k=0;k<count;k++){
+  const x=a+(b-a)*k/(count-1);
+  spots.push([x+Math.random()*4-2,y+Math.random()*6-3,size*(.94+Math.random()*.14)])
+ }
+ if(spots.length<piles.length)throw Error('Not enough positions');
+ const scene=shuffle(spots).slice(0,piles.length).sort((a,b)=>a[1]-b[1]),out=[];
+ shuffle(piles).forEach(([back,front],j)=>{
+  let [x,y,w]=scene[j];
+  w=Math.min(w,x*1.94,(580-x)*1.94,(290-y)*1.95);
+  const dx=(x<35?1:x>545?-1:Math.random()>.5?1:-1)*w*.32;
+  if(front!=null){
+   out.push([x+dx,Math.max(w*.5,y-w*.39),w,back,out.length+1]);
+   out.push([x,y,w,front])
+  }else out.push([x,y,w,back])
+ });
+ return out
+}
 const pics=[], sheets=[];
 function load(url){
  return new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=url})
@@ -47,8 +81,9 @@ async function sheet(n){
  }
  sheets[n]=true
 }
+let order=[],hints=5;
 let stage=0, state, historyList=[], pieces=[],busy=true, timer,ctx,muted=false,cleared=0;
-try{cleared=+localStorage.tidyCleared||0;muted=localStorage.tidyMute==='1'}catch{}
+try{cleared=+localStorage.denseCleared||0;muted=localStorage.tidyMute==='1'}catch{}
 const music=$('bgm');music.volume=.22;
 function sound(freq=550,delay=0){
  if(muted)return;
@@ -89,7 +124,7 @@ function choose(){
 $('brand').onclick=()=>{if(!busy){sound();choose()}};
 $('menu').onclick=()=>{
  if(busy)return;sound();
- dialog('理想收纳师','点选与目标相同的物品，集齐一类就换新目标。<br>其他物品会先暂存，轮到它们时自动归位。<br>七格放满就会卡住，可以撤回上一步。',['继续整理',closeDialog],['选择房间',choose],['重新摆放',()=>start(stage)])
+ dialog('理想收纳师','叠在后面的物品要先移开前面那件。<br>收齐一类，下一类就会从暂存格自动归位。<br>七格放满可撤回，每局有五次提示。',['继续整理',closeDialog],['选择房间',choose],['重新摆放',()=>start(stage)])
 };
 function icon(type){return '<img draggable="false" alt="" src="'+pics[type]+'">'}
 function render(){
@@ -97,10 +132,15 @@ function render(){
  $('place').textContent='第 '+(stage+1)+' 关 · '+title+' ▾';
  $('goals').innerHTML=s.active.map(t=>'<div class="bin">'+(t==null?'<span class="done">✓</span>':icon(t)+'<div><b>'+names[t]+'</b><i>'+s.count[t]+' / '+n+'</i></div>')+'</div>').join('');
  $('slots').innerHTML=Array.from({length:7},(_,i)=>'<div class="slot">'+(i<s.tray.length?icon(s.tray[i]):'')+'</div>').join('');
- pieces.forEach((p,i)=>p.hidden=s.gone.includes(i));
+ const removed=new Set(s.gone);
+ pieces.forEach((p,i)=>{
+  p.hidden=removed.has(i);
+  p.classList.toggle('covered',p.cover!=null&&!removed.has(p.cover))
+ });
+ $('next').textContent=order[s.next]==null?'最后一批':'下一类 · '+names[order[s.next]];
  const total=s.gone.length-s.tray.length;
  $('count').textContent='已收纳 '+total+' / '+pieces.length;$('bar').style.width=total/pieces.length*100+'%';
- $('undo').disabled=!historyList.length;$('tip').disabled=false
+ $('undo').disabled=!historyList.length;$('tip').disabled=hints===0;$('tip').querySelector('b').textContent='提示 '+hints
 }
 function shuffle(arr){
  for(let i=arr.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr
@@ -108,19 +148,22 @@ function shuffle(arr){
 async function start(i){
  busy=true;closeDialog();toast('');stage=i;
  $('objects').replaceChildren();$('goals').replaceChildren();$('slots').replaceChildren();$('count').textContent='正在布置房间';$('bar').style.width='0';$('tip').disabled=$('undo').disabled=true;
- const [title,types,n,coords]=levels[i];$('place').textContent=title;
+ const [title,pool,n,rows]=levels[i];
+ const types=order=shuffle(pool.slice());hints=5;$('next').textContent='';$('place').textContent=title;
  try{
  const url='room'+i+'.jpg';
  await Promise.all([load(url),...Array.from(new Set(types.map(t=>Math.floor(t/12))),sheet)]);
  $('room').src=url;
  state={active:types.slice(0,3),next:3,tray:[],gone:[],count:Array(24).fill(0)};historyList=[];
- const deck=shuffle(Array(n).fill(types).flat());
- pieces=coords.map(([x,y,w],id)=>{
-  const t=deck[id],p=button('',()=>take(id,t),'thing');p.innerHTML=icon(t);p.setAttribute('aria-label',names[t]);p.dataset.type=t;
-  p.style.cssText='left:'+x/5.8+'%;top:'+y/2.9+'%;width:'+w/5.8+'%;height:'+w/2.9+'%;--rot:'+(Math.random()-.5)*19+'deg';
+ const coords=deal(i,types,n,rows);
+ pieces=coords.map(([x,y,w,t,cover],id)=>{
+  const p=button('',()=>take(id,t),'thing');p.innerHTML=icon(t);p.setAttribute('aria-label',names[t]);p.dataset.type=t;p.cover=cover;
+  // Let a newly uncovered item sit above adjacent clutter.
+  if(cover!=null)p.classList.add('under');
+  p.style.cssText='left:'+x/5.8+'%;top:'+y/2.9+'%;width:'+w/5.8+'%;height:'+w/2.9+'%;--rot:'+(Math.random()-.5)*38+'deg';
   $('objects').append(p);return p
  });
- render();busy=false;toast('找一找目标栏里的三种物品，点一下就能收好')
+ render();busy=false;toast('叠放的物品，先拿前面那件')
  }catch(e){dialog('房间没加载好','请检查网络后重试。',['重新加载',()=>start(i)])}
 }
 function move(s,id,t,types,n){
@@ -139,7 +182,7 @@ function move(s,id,t,types,n){
 function fly(p,d){
  if(!p.animate)return;
  const a=p.getBoundingClientRect(),b=d.getBoundingClientRect(),el=document.createElement('div');
- el.className='fly';el.innerHTML=p.innerHTML;el.style.cssText='left:'+a.x+'px;top:'+a.y+'px;width:'+a.width+'px;height:'+a.height+'px';
+ el.className='fly';el.append(p.firstElementChild.cloneNode());el.style.cssText='left:'+a.x+'px;top:'+a.y+'px;width:'+a.width+'px;height:'+a.height+'px';
  document.body.append(el);
  const x=b.x-a.x+(b.width-a.width)/2,y=b.y-a.y+(b.height-a.height)/2;
  el.animate([{transform:'scale(1)'},{transform:'translate('+x*.45+'px,'+(y*.45-28)+'px) scale(1.18)'},{transform:'translate('+x+'px,'+y+'px) scale(.48)',opacity:.2}],{duration:330,easing:'ease-in-out'}).onfinish=()=>el.remove()
@@ -148,16 +191,21 @@ function unhint(){pieces.forEach(p=>p.classList.remove('hint'))}
 function take(id,t){
  if(busy||!$('modal').hidden||state.gone.includes(id))return;
  toast('');unhint();
+ const front=pieces[id].cover;
+ if(front!=null&&!pieces[front].hidden){
+  const p=pieces[front];p.classList.add('hint');sound(235);
+  toast('先移开前面的'+names[p.dataset.type]);return
+ }
  const s=state,slot=s.active.indexOf(t),stored=s.tray.length;
  fly(pieces[id],slot<0?$('slots').children[stored]:$('goals').children[slot]);
  historyList.push(JSON.stringify(s));
- const done=move(s,id,t,levels[stage][1],levels[stage][2]);render();
+ const done=move(s,id,t,order,levels[stage][2]);render();
  sound(slot<0?290:680);
  if(done){sound(880,.09);sound(1120,.2);toast(s.tray.length<stored?'暂存物品已自动归位！':names[t]+'收齐啦！')}
  if(slot<0)toast('暂存了'+names[t]+'，还剩 '+(7-s.tray.length)+' 格');
  if(s.tray.length===7)dialog('暂存格满啦','先收齐目标中的一类，给暂存区腾出空间。',['撤回上一步',undo],['重新开始',()=>start(stage)]);
  else if(s.gone.length===pieces.length){
-  cleared|=1<<stage;try{localStorage.tidyCleared=cleared}catch{}
+  cleared|=1<<stage;try{localStorage.denseCleared=cleared}catch{}
   sound(1440,.33);
   const next=(stage+1)%levels.length;
   dialog(cleared===7?'三个房间都整洁啦！':'整理完成！',levels[stage][0]+'的 '+pieces.length+' 件物品全部归位。',[stage===2?'选择房间':'下一关 · '+levels[next][0],stage===2?chooseDone:()=>start(next)],['再玩一次',()=>start(stage)])
@@ -172,7 +220,17 @@ function undo(){
 }
 $('undo').onclick=undo;
 $('tip').onclick=()=>{
- if(busy)return;unhint();const p=pieces.slice().reverse().find(p=>!p.hidden&&state.active.includes(+p.dataset.type));
- if(p){p.classList.add('hint');sound(910);toast('找到了，点一下'+names[p.dataset.type])}
+ if(busy||!hints)return;unhint();
+ const open=pieces.filter(p=>!p.hidden&&!p.classList.contains('covered'));
+ let p=open.find(p=>state.active.includes(+p.dataset.type));
+ if(!p){
+  if(state.tray.length>=6){toast('只剩一格了，先撤回几步');return}
+  const blocked=pieces.filter(item=>!item.hidden&&item.classList.contains('covered')&&state.active.includes(+item.dataset.type));
+  const best=blocked.find(item=>+pieces[item.cover].dataset.type===order[state.next])||blocked[0];
+  p=best&&pieces[best.cover];
+  if(!p){toast('先撤回几步，给下一类留出空间');return}
+ }
+ hints--;$('tip').querySelector('b').textContent='提示 '+hints;$('tip').disabled=!hints;
+ if(p){p.classList.add('hint');sound(910);toast((state.active.includes(+p.dataset.type)?'找到了，点一下':'先暂存')+names[p.dataset.type])}
 };
 start(0)

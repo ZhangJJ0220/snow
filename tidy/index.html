@@ -74,6 +74,17 @@ h2{font-size:4.8em;margin:0 0 .3em;color:#9c441b}
 @media(max-height:500px){.bin b,.bin i{font-size:2.8em}#place{font-size:2.65em}.tool b{font-size:3em}.tool{height:8.7em}.btn{width:9em;height:9em}}
 @media(orientation:portrait){#turn{display:flex}}
 [hidden]{display:none!important}
+
+#count{font-size:2.22em;line-height:1.25}
+#progress{padding:.5em .6em .94em}
+#next{display:block;text-align:center;font-size:2.15em;color:#087673;line-height:1.25}
+#track{height:.95em;margin:.28em .8em 0}
+#tip{width:16.2em}
+.thing{z-index:1}.thing.covered{z-index:0}.thing.under:not(.covered):not(.hint){z-index:2}
+.thing.covered img{filter:brightness(.8)}
+.thing.hint{z-index:3}
+#msg{bottom:13.4em;padding:.48em 1.6em}
+@media(min-aspect-ratio:9/4){#msg{bottom:1em}#tip{width:19em}}
 </style>
 <div id="game">
 <header class="wood">
@@ -85,11 +96,11 @@ h2{font-size:4.8em;margin:0 0 .3em;color:#9c441b}
 </div></header>
 <div id="play"><img id="room" alt=""><div id="objects"></div></div>
 <footer class="wood">
-<div id="progress"><b id="count">正在准备</b><div id="track"><div id="bar"></div></div></div>
+<div id="progress"><b id="count">正在准备</b><b id="next"></b><div id="track"><div id="bar"></div></div></div>
 <div id="slots" aria-label="七格暂存区"></div>
 <div class="group"><button class="tool" id="undo" disabled><svg viewBox="0 0 24 24"><path d="M10 5L3 11l7 6M4 11h9q8 0 8 9"/></svg><b>撤回</b></button><button class="tool" id="tip"><svg viewBox="0 0 24 24"><path d="M9 17q0-2-2-4a7 7 0 1 1 10 0q-2 2-2 4zM10 21h4"/></svg><b>提示</b></button></div></footer>
 <div id="msg" hidden role="status"><span></span></div></div>
 <div id="modal" hidden><div class="paper"><h2 id="title"></h2><div id="info"></div><div id="actions"></div></div></div>
 <div id="turn">请横屏游玩 ↻</div>
 <audio id="bgm" preload="none" loop src="afternoon.mp3"></audio>
-<script src="tidy.js"></script></html>
+<script src="tidy.js?v=dense1"></script></html>
